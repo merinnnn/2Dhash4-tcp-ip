@@ -38,7 +38,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             out = new PrintWriter(socket.getOutputStream(), true);
             in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
-            out.println("START 1 " + startingNodeName + "\n");
+            out.print("START 1 " + startingNodeName + "\n");
             out.flush();
 
             String response = in.readLine();
@@ -56,18 +56,18 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return true if the store worked
 	// Return false if the store failed
         try {
-            if (!key.endsWith("\n")){
-                key += "\n";
-            }
-            if (!value.endsWith("\n")){
-                value += "\n";
-            }
+//            if (!key.endsWith("\n")){
+//                key += "\n";
+//            }
+//            if (!value.endsWith("\n")){
+//                value += "\n";
+//            }
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
 
-            out.println("PUT? " + keyNo + " " + valueNo);
-            out.print(key);
-            out.print(value);
+            out.print("PUT? " + keyNo + " " + valueNo + "\n" + key + value);
+//            out.write(key);
+//            out.write(value);
             out.flush();
 
             String response = in.readLine();

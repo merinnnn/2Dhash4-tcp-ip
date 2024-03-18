@@ -14,7 +14,9 @@ import java.io.PrintWriter;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 // DO NOT EDIT starts
@@ -27,9 +29,29 @@ interface FullNodeInterface {
 
 public class FullNode implements FullNodeInterface {
 
+    private String nodeName;
+    private String nodeAddress;
+    private String selfHashID;
+
     private ServerSocket serverSocket;
     private final Map<String, String> store = new ConcurrentHashMap<>();
-    private final Map<String, String> networkMap = new ConcurrentHashMap<>();
+    private final Map<Integer, Set<NodeInfo>> networkMap = new ConcurrentHashMap<>();
+
+    public void setupNode(String nodeName, String nodeAddress) {
+        this.nodeName = nodeName;
+        this.nodeAddress = nodeAddress;
+//        this.selfHashID = calculateHashID(nodeName);
+        initializeNetworkMap();
+    }
+
+    private void initializeNetworkMap() {
+        // Include self in the network map with distance 0
+        NodeInfo selfNode = new NodeInfo(nodeName, nodeAddress, 0);
+        Set<NodeInfo> selfSet = new HashSet<>();
+        selfSet.add(selfNode);
+        networkMap.put(0, selfSet);
+    }
+
 
     public boolean listen(String ipAddress, int portNumber) {
 	// Implement this!
@@ -79,6 +101,9 @@ public class FullNode implements FullNodeInterface {
                 // If an END message is received, prepare to close the connection
                 if (inputLine.startsWith("END")) {
                     System.out.println("Received end command: " + inputLine.substring(4));
+                    in.close();
+                    out.close();
+                    if (serverSocket != null) serverSocket.close();
                     break;
                 }
 
@@ -113,7 +138,10 @@ public class FullNode implements FullNodeInterface {
                             byte[] valueHashID = HashID.computeHashID(value + "\n");
                             String valueHashIDHex = bytesToHex(valueHashID);
 
-                            store.put(key, value);
+                            byte[] keyHashID = HashID.computeHashID(value + "\n");
+                            String keyHashIDHex = bytesToHex(keyHashID);
+
+                            store.put(keyHashIDHex, value);
                             out.println("SUCCESS");
 
                         } catch (Exception e) {
@@ -144,7 +172,7 @@ public class FullNode implements FullNodeInterface {
                     if (parts.length == 3) {
                         String nodeName = parts[1];
                         String nodeAddress = parts[2];
-                        networkMap.put(nodeName, nodeAddress);
+//                        networkMap.put(nodeName, nodeAddress);
                         out.println("NOTIFIED");
                     }
                 }
