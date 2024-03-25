@@ -8,4 +8,6 @@ public class NodeInfo {
         this.address = address;
         this.distance = distance;
     }
+
+
 }

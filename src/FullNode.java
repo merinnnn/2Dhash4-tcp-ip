@@ -15,6 +15,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,10 +38,15 @@ public class FullNode implements FullNodeInterface {
     private final Map<String, String> store = new ConcurrentHashMap<>();
     private final Map<Integer, Set<NodeInfo>> networkMap = new ConcurrentHashMap<>();
 
-    public void setupNode(String nodeName, String nodeAddress) {
+    public void setupCurrentNode(String nodeName, String nodeAddress) {
         this.nodeName = nodeName;
         this.nodeAddress = nodeAddress;
-//        this.selfHashID = calculateHashID(nodeName);
+        try {
+            byte[] nodeByte = HashID.computeHashID(nodeAddress + "\n");
+            this.selfHashID = bytesToHex(nodeByte);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
         initializeNetworkMap();
     }
 
@@ -50,6 +56,61 @@ public class FullNode implements FullNodeInterface {
         Set<NodeInfo> selfSet = new HashSet<>();
         selfSet.add(selfNode);
         networkMap.put(0, selfSet);
+    }
+
+    private void updateNetworkMap(NodeInfo newNode) {
+        // Simplified logic to update the network map
+        networkMap.compute(newNode.distance, (dist, nodeSet) -> {
+            if (nodeSet == null) nodeSet = new HashSet<>();
+            nodeSet.add(newNode);
+            if (nodeSet.size() > 3) {
+                // Logic to pick nodes based on criteria e.g., longest running
+                // For simplicity, remove a random node if size exceeds 3
+                Iterator<NodeInfo> iterator = nodeSet.iterator();
+                iterator.next();
+                iterator.remove();
+            }
+            return nodeSet;
+        });
+    }
+
+    private int calculateDistance(String hashID1, String hashID2) {
+        byte[] hash1 = hexStringToByteArray(hashID1);
+        byte[] hash2 = hexStringToByteArray(hashID2);
+
+        int matchingBits = 0;
+        boolean mismatchFound = false;
+
+        // Iterate byte by byte
+        for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
+            byte b1 = hash1[i];
+            byte b2 = hash2[i];
+
+            // Compare bit by bit starting from the most significant bit
+            for (int bit = 7; bit >= 0; bit--) {
+                if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
+                    matchingBits++;
+                } else {
+                    // Once a mismatch is found, stop counting
+                    mismatchFound = true;
+                    break;
+                }
+            }
+        }
+
+        // Distance is 256 (total bits in SHA-256 hash) minus the number of matching leading bits
+        return 256 - matchingBits;
+    }
+
+
+    private byte[] hexStringToByteArray(String s) {
+        int len = s.length();
+        byte[] data = new byte[len / 2];
+        for (int i = 0; i < len; i += 2) {
+            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4)
+                    + Character.digit(s.charAt(i+1), 16));
+        }
+        return data;
     }
 
 
@@ -168,16 +229,14 @@ public class FullNode implements FullNodeInterface {
                     out.println("NODES 0"); // Indicates no closest nodes found or not implemented
                 } else if (inputLine.startsWith("NOTIFY?")) {
                     // Expected format: NOTIFY? <node> <address>
-                    String[] parts = inputLine.split(" ", 3);
-                    if (parts.length == 3) {
-                        String nodeName = parts[1];
-                        String nodeAddress = parts[2];
-//                        networkMap.put(nodeName, nodeAddress);
-                        out.println("NOTIFIED");
-                    }
+                    String nodeName = in.readLine(); // Node name
+                    String nodeAddress = in.readLine(); // Node address
+                    handleNotifyRequest(nodeName, nodeAddress);
+                    out.println("NOTIFIED");
+
                 }
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             System.err.println("Error handling client: " + e.getMessage());
         } finally {
             try {
@@ -186,6 +245,13 @@ public class FullNode implements FullNodeInterface {
                 System.err.println("Error closing client socket: " + e.getMessage());
             }
         }
+    }
+
+    private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
+        byte[] nodeByte = HashID.computeHashID(nodeAddress + "\n");
+        String nodeHashID = bytesToHex(nodeByte);
+        int distance = calculateDistance(selfHashID, nodeHashID);
+        updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
     }
 
     private static String bytesToHex(byte[] hash) {
@@ -202,6 +268,8 @@ public class FullNode implements FullNodeInterface {
 
     public static void main(String[] args) {
         FullNode node = new FullNode();
+        node.setupCurrentNode("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
+
         if (node.listen("localhost", 2244)) {
             System.out.println("Full Node listening on localhost:2244");
             System.out.println(1);
