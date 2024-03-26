@@ -184,6 +184,8 @@ public class FullNode implements FullNodeInterface {
 
                     if (inputLine.startsWith("ECHO?")) {
                         out.println("OHCE");
+
+
                     } else if (inputLine.startsWith("PUT?")) {
                         // Expected format: PUT? <key> <value> key value
                         String[] headerParts = inputLine.split(" ");
@@ -209,23 +211,30 @@ public class FullNode implements FullNodeInterface {
                             }
                             String value = valueBuilder.toString();
 
+                            String keyHashIDHex = "";
                             try {
                                 byte[] valueHashID = HashID.computeHashID(value + "\n");
                                 String valueHashIDHex = bytesToHex(valueHashID);
 
-                                byte[] keyHashID = HashID.computeHashID(value + "\n");
-                                String keyHashIDHex = bytesToHex(keyHashID);
-
-                                store.put(keyHashIDHex, value);
-                                out.println("SUCCESS");
-
+                                byte[] keyHashID = HashID.computeHashID(key + "\n");
+                                keyHashIDHex = bytesToHex(keyHashID);
                             } catch (Exception e) {
                                 System.err.println("Error computing hashID: " + e.getMessage());
                                 out.println("FAILED");
                             }
+
+                            if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
+                                store.put(keyHashIDHex, value);
+                                out.println("SUCCESS");
+                            } else {
+                                out.println("FAILED");
+                            }
+
                         } else {
                             out.println("FAILED");
                         }
+
+
                     } else if (inputLine.startsWith("GET?")) {
                         // Expected format: GET? <key>
                         String[] parts = inputLine.split(" ", 2);
@@ -238,6 +247,8 @@ public class FullNode implements FullNodeInterface {
                                 out.println("NOPE");
                             }
                         }
+
+
                     } else if (inputLine.startsWith("NEAREST?")) {
                         // This is simplified. A real implementation would compute distances and return closest nodes
                         String[] headerParts = inputLine.split(" ");
@@ -252,13 +263,14 @@ public class FullNode implements FullNodeInterface {
                         } else {
                             out.println("NODES 0");
                         }
+
+
                     } else if (inputLine.startsWith("NOTIFY?")) {
                         // Expected format: NOTIFY? <name> <address>
                         String nodeName = in.readLine(); // Node name
                         String nodeAddress = in.readLine(); // Node address
                         handleNotifyRequest(nodeName, nodeAddress);
                         out.println("NOTIFIED");
-
                     }
                 }
             }
