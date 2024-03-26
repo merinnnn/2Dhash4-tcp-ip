@@ -7,8 +7,6 @@
 // Merin.Muhammad@city.ac.uk
 
 
-import com.sun.source.tree.IfTree;
-
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -17,8 +15,6 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 // DO NOT EDIT starts
 interface FullNodeInterface {
@@ -244,9 +240,20 @@ public class FullNode implements FullNodeInterface {
                         }
                     } else if (inputLine.startsWith("NEAREST?")) {
                         // This is simplified. A real implementation would compute distances and return closest nodes
-                        out.println("NODES 0"); // Indicates no closest nodes found or not implemented
+                        String[] headerParts = inputLine.split(" ");
+                        if (headerParts.length == 2){
+                            String hex = headerParts[1];
+                            List<NodeInfo> nodes = handleNearestRequest(hex);
+                            out.println("NODES " + nodes.size());
+                            for (NodeInfo node : nodes){
+                                out.println(node.name);
+                                out.println(node.address);
+                            }
+                        } else {
+                            out.println("NODES 0");
+                        }
                     } else if (inputLine.startsWith("NOTIFY?")) {
-                        // Expected format: NOTIFY? <node> <address>
+                        // Expected format: NOTIFY? <name> <address>
                         String nodeName = in.readLine(); // Node name
                         String nodeAddress = in.readLine(); // Node address
                         handleNotifyRequest(nodeName, nodeAddress);
@@ -269,8 +276,41 @@ public class FullNode implements FullNodeInterface {
     private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
         byte[] nodeByte = HashID.computeHashID(nodeAddress + "\n");
         String nodeHashID = bytesToHex(nodeByte);
+
         int distance = calculateDistance(selfHashID, nodeHashID);
+
         updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
+    }
+
+    private List<NodeInfo> handleNearestRequest(String hex){
+        int distance = calculateDistance(selfHashID, hex);
+
+        TreeMap<Integer, List<NodeInfo>> sortedmap = new TreeMap<>(networkMap);
+
+        List<NodeInfo> result = new ArrayList<>();
+        List<Integer> keys = new ArrayList<>(sortedmap.keySet());
+
+        int pos = Collections.binarySearch(keys, distance);
+        if (pos < 0) pos = -pos -1;
+
+        int maxNodes = 3;
+
+        for (int i = pos, j = pos - 1; (i < keys.size() || j >= 0) && maxNodes > 0;){
+            if (i < keys.size() && (j < 0 || Math.abs(keys.get(i) - distance) < Math.abs(keys.get(j) - distance))){
+                result.addAll(sortedmap.get(keys.get(i)));
+                i++;
+            } else if (j >= 0) {
+                result.addAll(sortedmap.get(keys.get(j)));
+                j--;
+            }
+            maxNodes -= result.size();
+        }
+
+        if (result.size() > 3){
+            result = result.subList(0, 3);
+        }
+
+        return result;
     }
 
 
