@@ -7,10 +7,7 @@
 // Merin.Muhammad@city.ac.uk
 
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.Socket;
 
 // DO NOT EDIT starts
@@ -25,7 +22,7 @@ interface TemporaryNodeInterface {
 public class TemporaryNode implements TemporaryNodeInterface {
 
    private Socket socket;
-   private PrintWriter out;
+   private Writer out;
    private BufferedReader in;
 
     public boolean start(String startingNodeName, String startingNodeAddress) {
@@ -35,15 +32,14 @@ public class TemporaryNode implements TemporaryNodeInterface {
         String[] addressSplit = startingNodeAddress.split(":");
         try {
             socket = new Socket(addressSplit[0], Integer.parseInt(addressSplit[1]));
-            out = new PrintWriter(socket.getOutputStream(), true);
+            out = new OutputStreamWriter(socket.getOutputStream());
             in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
-            out.print("START 1 " + startingNodeName + "\n");
+            out.write("START 1 " + startingNodeName + "\n");
             out.flush();
 
             String response = in.readLine();
             return response.startsWith("START");
-//            return true;
         } catch (IOException e) {
 //            throw new RuntimeException(e);
             System.out.println(e.getMessage());
@@ -65,12 +61,13 @@ public class TemporaryNode implements TemporaryNodeInterface {
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
 
-            out.print("PUT? " + keyNo + " " + valueNo + "\n" + key + value);
+            out.write("PUT? " + keyNo + " " + valueNo + "\n" + key + value);
 //            out.write(key);
 //            out.write(value);
             out.flush();
 
             String response = in.readLine();
+            System.out.println(response);
             return response.equals("SUCCESS");
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -89,8 +86,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
             int keyNo = key.split("\n").length;
 
-            out.println("GET? " + keyNo);
-            out.print(key);
+            out.write("GET? " + keyNo + "\n");
+            out.write(key);
             out.flush();
 
             String response = in.readLine();
@@ -119,7 +116,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
     public void endCommunication(String reason) {
         try {
-            out.println("END " + reason);
+            out.write("END " + reason);
+            out.flush();
             if (in != null) in.close();
             if (out != null) out.close();
             if (socket != null) socket.close();
@@ -128,14 +126,30 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    public void sendNotify(String name){
+        try {
+            out.write("NOTIFY? \n");
+            out.write(name + "\n");
+            out.write("127.0.0.1:2244");
+            out.flush();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public static void main(String[] args) {
         TemporaryNode node = new TemporaryNode();
         if (node.start("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244")) {
             System.out.println("Connected to the network.");
+            node.sendNotify("abdu.Muhamamd@city.ac.uk:YourNodeName");
+//            node.sendNotify("mo.Muhamamd@city.ac.uk:YourNodeName");
+//            node.sendNotify("himi.Muhamamd@city.ac.uk:YourNodeName");
+//            node.sendNotify("Merin.Muhamamd@city.ac.uk:YourNodeName");
+
             boolean storeSuccess = node.store("Welcome\n","Hello\nWorld!\n");
             System.out.println("Store operation was " + (storeSuccess ? "successful" : "unsuccessful"));
 
-            String value = node.get("Hello");
+            String value = node.get("Welcome");
             System.out.println("Get operation returned: " + value);
 
             node.endCommunication("Completed tasks");

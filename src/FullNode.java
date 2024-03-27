@@ -7,10 +7,7 @@
 // Merin.Muhammad@city.ac.uk
 
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -38,32 +35,37 @@ public class FullNode implements FullNodeInterface {
         this.nodeName = nodeName;
         this.nodeAddress = nodeAddress;
         try {
-            byte[] nodeByte = HashID.computeHashID(nodeAddress + "\n");
+            byte[] nodeByte = HashID.computeHashID(this.nodeName + "\n");
             this.selfHashID = bytesToHex(nodeByte);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
         NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
-        addToNetworkMap(0, selfNode);
+        updateNetworkMap(selfNode);
     }
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
 
-        if (networkMap.get(dist).size() < 3){
-            addToNetworkMap(dist, newNode);
+        // Ensure the list for this distance exists before attempting to access or modify it
+        List<NodeInfo> nodesAtDistance = networkMap.computeIfAbsent(dist, k -> new ArrayList<>());
+
+        if (nodesAtDistance.size() < 3) {
+            nodesAtDistance.add(newNode);
         } else {
-            removeOldestFromNetworkMap(dist);
-            addToNetworkMap(dist, newNode);
+            // Assuming you want to remove the oldest (first) and add the new node when there are already 3 nodes
+            nodesAtDistance.remove(0);
+            nodesAtDistance.add(newNode);
         }
 
     }
 
     private void addToNetworkMap(int distance, NodeInfo node){
-        if (!networkMap.containsKey(distance)){
-            networkMap.put(distance, new ArrayList<>());
-        }
-        networkMap.get(distance).add(node);
+//        if (!networkMap.containsKey(distance)){
+//            networkMap.put(distance, new ArrayList<>());
+//        }
+//        networkMap.get(distance).add(node);
+        networkMap.computeIfAbsent(distance, k -> new ArrayList<>()).add(node);
     }
 
     private void removeOldestFromNetworkMap(int distance){
@@ -156,7 +158,7 @@ public class FullNode implements FullNodeInterface {
 
     private void handleClient(Socket clientSocket) {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-             PrintWriter out = new PrintWriter(clientSocket.getOutputStream(), true)) {
+             Writer out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
             String inputLine;
             boolean started = false;
@@ -166,7 +168,7 @@ public class FullNode implements FullNodeInterface {
                 if (inputLine.startsWith("START") && !started) {
                     // Simulate agreeing on protocol version and acknowledging the node's name
                     // For simplicity, echoing back the received message or sending a predetermined response
-                    out.println("START 1 FullNodeAcknowledged");
+                    out.write("START 1 FullNodeAcknowledged\n");
                     started = true;
                     continue;
                 }
@@ -183,7 +185,7 @@ public class FullNode implements FullNodeInterface {
                     }
 
                     if (inputLine.startsWith("ECHO?")) {
-                        out.println("OHCE");
+                        out.write("OHCE\n");
 
 
                     } else if (inputLine.startsWith("PUT?")) {
@@ -201,6 +203,7 @@ public class FullNode implements FullNodeInterface {
                                 }
                             }
                             String key = keyBuilder.toString();
+                            System.out.println(key);
 
                             StringBuilder valueBuilder = new StringBuilder();
                             for (int i = 0; i < valueNo; i++) {
@@ -210,41 +213,69 @@ public class FullNode implements FullNodeInterface {
                                 }
                             }
                             String value = valueBuilder.toString();
+                            System.out.println(value);
 
                             String keyHashIDHex = "";
                             try {
-                                byte[] valueHashID = HashID.computeHashID(value + "\n");
-                                String valueHashIDHex = bytesToHex(valueHashID);
+//                                byte[] valueHashID = HashID.computeHashID(value + "\n");
+//                                String valueHashIDHex = bytesToHex(valueHashID);
 
                                 byte[] keyHashID = HashID.computeHashID(key + "\n");
                                 keyHashIDHex = bytesToHex(keyHashID);
                             } catch (Exception e) {
                                 System.err.println("Error computing hashID: " + e.getMessage());
-                                out.println("FAILED");
+                                out.write("FAILED\n");
                             }
+
+//                            for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
+//                                int ss = entry.getKey();
+//                                List<NodeInfo> values = entry.getValue();
+//                                for (NodeInfo v : values) {
+//                                    System.out.println(ss + " => " + v.name);
+//                                }
+//                            }
+
+                            for (NodeInfo node : handleNearestRequest(keyHashIDHex)) {
+                                System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
+                            }
+                            System.out.println(handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0)));
 
                             if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
                                 store.put(keyHashIDHex, value);
-                                out.println("SUCCESS");
+                                out.write("SUCCESS\n");
+                                System.out.println(1);
                             } else {
-                                out.println("FAILED");
+                                out.write("FAILED\n");
                             }
 
                         } else {
-                            out.println("FAILED");
+                            out.write("FAILED\n");
                         }
 
 
                     } else if (inputLine.startsWith("GET?")) {
                         // Expected format: GET? <key>
-                        String[] parts = inputLine.split(" ", 2);
-                        if (parts.length == 2) {
-                            String key = parts[1];
-                            String value = store.getOrDefault(key, null);
-                            if (value != null) {
-                                out.println("VALUE " + value);
-                            } else {
-                                out.println("NOPE");
+                        String[] headerParts = inputLine.split(" ", 2);
+                        if (headerParts.length == 2) {
+                            int keyNo = Integer.parseInt(headerParts[1]);
+
+                            StringBuilder keyBuilder = new StringBuilder();
+                            for (int i = 0; i < keyNo; i++) {
+                                keyBuilder.append(in.readLine());
+                                if (i < keyNo - 1) {
+                                    keyBuilder.append("\n");
+                                }
+                            }
+                            String key = keyBuilder.toString();
+                            byte[] keyHashID = HashID.computeHashID(key + "\n");
+                            String keyHashIDHex = bytesToHex(keyHashID);
+
+                            if (store.containsKey(keyHashIDHex)){
+                                String[] values = store.get(keyHashIDHex).split("\n");
+                                out.write("VALUE " + values.length + "\n");
+                                for (String value : values){
+                                    out.write(value + "\n");
+                                }
                             }
                         }
 
@@ -255,13 +286,13 @@ public class FullNode implements FullNodeInterface {
                         if (headerParts.length == 2){
                             String hex = headerParts[1];
                             List<NodeInfo> nodes = handleNearestRequest(hex);
-                            out.println("NODES " + nodes.size());
+                            out.write("NODES " + nodes.size() + "\n");
                             for (NodeInfo node : nodes){
-                                out.println(node.name);
-                                out.println(node.address);
+                                out.write(node.name + "\n");
+                                out.write(node.address + "\n");
                             }
                         } else {
-                            out.println("NODES 0");
+                            out.write("NODES 0\n");
                         }
 
 
@@ -270,9 +301,17 @@ public class FullNode implements FullNodeInterface {
                         String nodeName = in.readLine(); // Node name
                         String nodeAddress = in.readLine(); // Node address
                         handleNotifyRequest(nodeName, nodeAddress);
-                        out.println("NOTIFIED");
+                        out.write("NOTIFIED\n");
+                        for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
+                            int ss = entry.getKey();
+                            List<NodeInfo> values = entry.getValue();
+                            for (NodeInfo v : values) {
+                                System.out.println(ss + " => " + v.name);
+                            }
+                        }
                     }
                 }
+                out.flush();
             }
         } catch (Exception e) {
             System.err.println("Error handling client: " + e.getMessage());
@@ -286,7 +325,7 @@ public class FullNode implements FullNodeInterface {
     }
 
     private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
-        byte[] nodeByte = HashID.computeHashID(nodeAddress + "\n");
+        byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
         String nodeHashID = bytesToHex(nodeByte);
 
         int distance = calculateDistance(selfHashID, nodeHashID);
@@ -297,29 +336,22 @@ public class FullNode implements FullNodeInterface {
     private List<NodeInfo> handleNearestRequest(String hex){
         int distance = calculateDistance(selfHashID, hex);
 
-        TreeMap<Integer, List<NodeInfo>> sortedmap = new TreeMap<>(networkMap);
-
-        List<NodeInfo> result = new ArrayList<>();
-        List<Integer> keys = new ArrayList<>(sortedmap.keySet());
-
-        int pos = Collections.binarySearch(keys, distance);
-        if (pos < 0) pos = -pos -1;
 
         int maxNodes = 3;
-
-        for (int i = pos, j = pos - 1; (i < keys.size() || j >= 0) && maxNodes > 0;){
-            if (i < keys.size() && (j < 0 || Math.abs(keys.get(i) - distance) < Math.abs(keys.get(j) - distance))){
-                result.addAll(sortedmap.get(keys.get(i)));
-                i++;
-            } else if (j >= 0) {
-                result.addAll(sortedmap.get(keys.get(j)));
-                j--;
-            }
-            maxNodes -= result.size();
+        List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
+        for (Integer key : networkMap.keySet()){
+            int diff = Math.abs(key - distance);
+            diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
         }
-
-        if (result.size() > 3){
-            result = result.subList(0, 3);
+        diffs.sort(Map.Entry.comparingByKey());
+        List<NodeInfo> result = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> diffEntry : diffs){
+            if (result.size() >= maxNodes) break;
+            List<NodeInfo> values = networkMap.get(diffEntry.getValue());
+            for (NodeInfo value : values){
+                result.add(value);
+                if (result.size() == maxNodes) break;
+            }
         }
 
         return result;
@@ -332,9 +364,7 @@ public class FullNode implements FullNodeInterface {
 
         if (node.listen("localhost", 2244)) {
             System.out.println("Full Node listening on localhost:2244");
-            System.out.println(1);
             node.handleIncomingConnections("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
-            System.out.println(2);
         }
     }
 }
