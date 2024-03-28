@@ -107,7 +107,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             String response = in.readLine();
 
             if (response.equals("FAILED")){
-                byte[] keyHashID = HashID.computeHashID(key + "\n");
+                byte[] keyHashID = HashID.computeHashID(key);
                 String keyHashIDHex = bytesToHex(keyHashID);
                 List<String> nearestResult = sendNearest(keyHashIDHex);
                 List<NodeInfo> closestNodes = new ArrayList<>();
@@ -118,7 +118,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             }
 
                 for (NodeInfo node : closestNodes){
-                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name));
+                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
                 this.end("Storing failed");
