@@ -111,10 +111,12 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 byte[] keyHashID = HashID.computeHashID(key);
                 String keyHashIDHex = bytesToHex(keyHashID);
                 List<NodeInfo> closestNodes = sendNearest(keyHashIDHex);
-
+                System.out.println(1);
                 for (NodeInfo node : closestNodes){
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name));
                 }
+
+                this.endCommunication("Storing failed");
 
                 NodeInfo closest = closestNodes.get(0);
 
@@ -216,7 +218,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             out.write("NEAREST? " + hex);
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
-
+            System.out.println(2);
             String response = in.readLine();
             System.out.println("Received: " + response);
             int nodeNo = Integer.parseInt(response.split(" ")[1]);
