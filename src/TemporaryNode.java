@@ -223,12 +223,14 @@ public class TemporaryNode implements TemporaryNodeInterface {
     public List<String> sendNearest(String hex){
         try {
             List<String> result = new ArrayList<>();
-            out.write("NEAREST? " + hex);
+            out.write("NEAREST? " + hex + "\n");
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
-            System.out.println(0);
+
+//            System.out.println(0);
             String response = in.readLine();
-            System.out.println(1);
+//            System.out.println(1);
+
             System.out.println("Received: " + response);
             int nodeNo = Integer.parseInt(response.split(" ")[1]);
             String nodeName;
