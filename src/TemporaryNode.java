@@ -10,6 +10,7 @@
 import java.io.*;
 import java.net.InetAddress;
 import java.net.Socket;
+import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,6 +99,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return false if the store failed
         try {
             List<NodeInfo> visitedNodes = new ArrayList<>();
+
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
 
@@ -131,6 +133,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
                         closest = node;
                     }
                 }
+
+                System.out.println("Closest node: " + closest.name + " " + closest.address);
 
                 if (start(closest.name, closest.address)) {
                     store(key, value);
