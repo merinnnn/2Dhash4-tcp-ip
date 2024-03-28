@@ -110,8 +110,16 @@ public class TemporaryNode implements TemporaryNodeInterface {
             if (response.equals("FAILED")){
                 byte[] keyHashID = HashID.computeHashID(key);
                 String keyHashIDHex = bytesToHex(keyHashID);
-                List<NodeInfo> closestNodes = sendNearest(keyHashIDHex);
+                List<String> nearestResult = sendNearest(keyHashIDHex);
+                List<NodeInfo> closestNodes = new ArrayList<>();
+                for (String entity : nearestResult){
+                    String nodeName = entity.split(":")[0];
+                    String nodeAddress = entity.split(":")[1];
+                    closestNodes.add(new NodeInfo(nodeName, nodeAddress, 0));
+                }
+
                 System.out.println(1);
+
                 for (NodeInfo node : closestNodes){
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name));
                 }
@@ -212,9 +220,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
-    public List<NodeInfo> sendNearest(String hex){
+    public List<String> sendNearest(String hex){
         try {
-            List<NodeInfo> result = new ArrayList<>();
+            List<String> result = new ArrayList<>();
             out.write("NEAREST? " + hex);
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
@@ -227,7 +235,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             for (int i = 0; i < nodeNo; i++){
                 nodeName = in.readLine();
                 nodeAddress = in.readLine();
-                result.add(new NodeInfo(nodeName, nodeAddress, 0));
+                result.add(nodeName + ":" + nodeAddress);
                 System.out.println(nodeName + "\n" + nodeAddress);
             }
 
