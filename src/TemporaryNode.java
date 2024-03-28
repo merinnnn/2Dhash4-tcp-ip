@@ -10,7 +10,6 @@
 import java.io.*;
 import java.net.InetAddress;
 import java.net.Socket;
-import java.sql.SQLOutput;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,15 +115,13 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     String nodeName = entity.split(":")[0];
                     String nodeAddress = entity.split(":")[1];
                     closestNodes.add(new NodeInfo(nodeName, nodeAddress, 0));
-                }
-
-                System.out.println(1);
+            }
 
                 for (NodeInfo node : closestNodes){
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name));
                 }
 
-                this.endCommunication("Storing failed");
+                this.end("Storing failed");
 
                 NodeInfo closest = closestNodes.get(0);
 
@@ -179,6 +176,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
                 System.out.println("Received: VALUE " + valueNo + "\n" + value.toString());
                 return value.toString();
+
+            } else if (response.startsWith("NOPE")){
+                return null;
             } else {
                 return null;
             }
@@ -191,7 +191,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
-    public void endCommunication(String reason) {
+    public void end(String reason) {
         try {
             out.write("END " + reason);
             out.flush();
@@ -226,8 +226,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
             out.write("NEAREST? " + hex);
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
-            System.out.println(2);
+            System.out.println(0);
             String response = in.readLine();
+            System.out.println(1);
             System.out.println("Received: " + response);
             int nodeNo = Integer.parseInt(response.split(" ")[1]);
             String nodeName;
@@ -268,7 +269,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             String value = node.get("Welcome");
 //            System.out.println("Get operation returned: " + value);
 
-            node.endCommunication("Completed tasks");
+            node.end("Completed tasks");
         } else {
             System.out.println("Failed to connect to the network.");
         }

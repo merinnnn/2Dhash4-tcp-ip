@@ -57,7 +57,6 @@ public class FullNode implements FullNodeInterface {
         if (nodesAtDistance.size() < 3) {
             nodesAtDistance.add(newNode);
         } else {
-            // Assuming you want to remove the oldest (first) and add the new node when there are already 3 nodes
             nodesAtDistance.remove(0);
             nodesAtDistance.add(newNode);
         }
@@ -88,24 +87,19 @@ public class FullNode implements FullNodeInterface {
         int matchingBits = 0;
         boolean mismatchFound = false;
 
-        // Iterate byte by byte
         for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
             byte b1 = hash1[i];
             byte b2 = hash2[i];
 
-            // Compare bit by bit starting from the most significant bit
             for (int bit = 7; bit >= 0; bit--) {
                 if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
                     matchingBits++;
                 } else {
-                    // Once a mismatch is found, stop counting
                     mismatchFound = true;
                     break;
                 }
             }
         }
-
-        // Distance is 256 (total bits in SHA-256 hash) minus the number of matching leading bits
         return 256 - matchingBits;
     }
 
@@ -125,6 +119,7 @@ public class FullNode implements FullNodeInterface {
             String hex = Integer.toHexString(0xff & b);
             if (hex.length() == 1) {
                 hexString.append('0');
+
             }
             hexString.append(hex);
         }
