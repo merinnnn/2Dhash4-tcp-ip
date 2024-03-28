@@ -12,7 +12,9 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.sql.SQLOutput;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // DO NOT EDIT starts
 interface TemporaryNodeInterface {
@@ -112,13 +114,14 @@ public class TemporaryNode implements TemporaryNodeInterface {
             if (response.equals("FAILED")){
                 byte[] keyHashID = HashID.computeHashID(key);
                 String keyHashIDHex = bytesToHex(keyHashID);
-                List<String> nearestResult = sendNearest(keyHashIDHex);
+
+                Map<String, String> nearestResult = sendNearest(keyHashIDHex);
                 List<NodeInfo> closestNodes = new ArrayList<>();
-                for (String entity : nearestResult){
-                    String nodeName = entity.split(":")[0];
-                    String nodeAddress = entity.split(":")[1];
-                    System.out.println(nodeName +  " " + nodeAddress);
-                    closestNodes.add(new NodeInfo(nodeName, nodeAddress, 0));
+
+                for (String entity : nearestResult.keySet()){
+//                    String nodeName = entity;
+//                    String nodeAddress = nearestResult.get(entity);
+                    closestNodes.add(new NodeInfo(entity, nearestResult.get(entity), 0));
                 }
 
                 for (NodeInfo node : closestNodes){
@@ -226,9 +229,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
-    public List<String> sendNearest(String hex){
+    public Map<String, String> sendNearest(String hex){
         try {
-            List<String> result = new ArrayList<>();
+            Map<String, String> result = new HashMap<>();
             out.write("NEAREST? " + hex + "\n");
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
@@ -244,7 +247,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             for (int i = 0; i < nodeNo; i++){
                 nodeName = in.readLine();
                 nodeAddress = in.readLine();
-                result.add(nodeName + ":" + nodeAddress);
+                result.put(nodeName, nodeAddress);
                 System.out.println(nodeName + "\n" + nodeAddress);
             }
 
