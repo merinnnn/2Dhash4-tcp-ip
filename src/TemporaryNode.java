@@ -11,6 +11,8 @@ import java.io.*;
 import java.net.InetAddress;
 import java.net.Socket;
 import java.sql.SQLOutput;
+import java.util.ArrayList;
+import java.util.List;
 
 // DO NOT EDIT starts
 interface TemporaryNodeInterface {
@@ -26,6 +28,46 @@ public class TemporaryNode implements TemporaryNodeInterface {
    private Socket socket;
    private Writer out;
    private BufferedReader in;
+
+    private int calculateDistance(byte[] hash1, byte[] hash2) {
+//        byte[] hash1 = hexStringToByteArray(hashID1);
+//        byte[] hash2 = hexStringToByteArray(hashID2);
+
+        int matchingBits = 0;
+        boolean mismatchFound = false;
+
+        // Iterate byte by byte
+        for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
+            byte b1 = hash1[i];
+            byte b2 = hash2[i];
+
+            // Compare bit by bit starting from the most significant bit
+            for (int bit = 7; bit >= 0; bit--) {
+                if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
+                    matchingBits++;
+                } else {
+                    // Once a mismatch is found, stop counting
+                    mismatchFound = true;
+                    break;
+                }
+            }
+        }
+
+        // Distance is 256 (total bits in SHA-256 hash) minus the number of matching leading bits
+        return 256 - matchingBits;
+    }
+
+    private static String bytesToHex(byte[] hash) {
+        StringBuilder hexString = new StringBuilder(2 * hash.length);
+        for (byte b : hash) {
+            String hex = Integer.toHexString(0xff & b);
+            if (hex.length() == 1) {
+                hexString.append('0');
+            }
+            hexString.append(hex);
+        }
+        return hexString.toString();
+    }
 
     public boolean start(String startingNodeName, String startingNodeAddress) {
 	// Implement this!
@@ -64,6 +106,29 @@ public class TemporaryNode implements TemporaryNodeInterface {
             System.out.println("Sent: PUT? " + keyNo + " " + valueNo + "\n" + key + value);
 
             String response = in.readLine();
+
+            if (response.equals("FAILED")){
+                byte[] keyHashID = HashID.computeHashID(key);
+                String keyHashIDHex = bytesToHex(keyHashID);
+                List<NodeInfo> closestNodes = sendNearest(keyHashIDHex);
+
+                for (NodeInfo node : closestNodes){
+                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name));
+                }
+
+                NodeInfo closest = closestNodes.get(0);
+
+                for (NodeInfo node : closestNodes){
+                    if (node.distance < closest.distance){
+                        closest = node;
+                    }
+                }
+
+                if (this.start(closest.name, closest.address)) {
+                    this.store(key, value);
+                }
+            }
+
             System.out.println("Received: " + response + "\n");
             return response.equals("SUCCESS");
         } catch (Exception e) {
@@ -120,7 +185,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         try {
             out.write("END " + reason);
             out.flush();
-            System.out.println("Sent: END " + reason + "\n");
+            System.out.println("Sent: END " + reason);
             if (in != null) in.close();
             if (out != null) out.close();
             if (socket != null) socket.close();
@@ -135,10 +200,36 @@ public class TemporaryNode implements TemporaryNodeInterface {
 //            out.write(name + "\n");
 //            out.write("127.0.0.1:2244");
             out.flush();
-            System.out.println("Sent: NOTIFY?" + "\n" + name + "\n" + "127.0.0.1:2244\n");
+            System.out.println("Sent: NOTIFY?" + "\n" + name + "\n" + "127.0.0.1:2244");
 
             String response = in.readLine();
             System.out.println("Received: " + response + "\n");
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public List<NodeInfo> sendNearest(String hex){
+        try {
+            List<NodeInfo> result = new ArrayList<>();
+            out.write("NEAREST? " + hex);
+            out.flush();
+            System.out.println("Sent: NEAREST? " + hex);
+
+            String response = in.readLine();
+            System.out.println("Received: " + response);
+            int nodeNo = Integer.parseInt(response.split(" ")[1]);
+            String nodeName;
+            String nodeAddress;
+            for (int i = 0; i < nodeNo; i++){
+                nodeName = in.readLine();
+                nodeAddress = in.readLine();
+                result.add(new NodeInfo(nodeName, nodeAddress, 0));
+                System.out.println(nodeName + "\n" + nodeAddress);
+            }
+
+            return result;
 
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -149,7 +240,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         TemporaryNode node = new TemporaryNode();
         if (node.start("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244")) {
             System.out.println("Connected to the network.");
-            node.sendNotify("abdu.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Abdu.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Mo.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Himi.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Taha.Muhamamd@city.ac.uk:YourNodeName");
@@ -158,7 +249,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
             node.sendNotify("Metin.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Rideone.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Amna.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Abdu.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Arzu.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Niriksha.Muhamamd@city.ac.uk:YourNodeName");
 

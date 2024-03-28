@@ -28,7 +28,7 @@ public class FullNode implements FullNodeInterface {
 
     private String nodeName;
     private String nodeAddress;
-    private String selfHashID;
+    private byte[] selfHashID;
 
     private ServerSocket serverSocket;
     private final Map<String, String> store = new Hashtable<>();
@@ -38,8 +38,8 @@ public class FullNode implements FullNodeInterface {
         this.nodeName = nodeName;
         this.nodeAddress = nodeAddress;
         try {
-            byte[] nodeByte = HashID.computeHashID(this.nodeName + "\n");
-            this.selfHashID = bytesToHex(nodeByte);
+            this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
+//            this.selfHashID = bytesToHex(nodeByte);
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException(e);
@@ -81,9 +81,9 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private int calculateDistance(String hashID1, String hashID2) {
-        byte[] hash1 = hexStringToByteArray(hashID1);
-        byte[] hash2 = hexStringToByteArray(hashID2);
+    private int calculateDistance(byte[] hash1, byte[] hash2) {
+//        byte[] hash1 = hexStringToByteArray(hashID1);
+//        byte[] hash2 = hexStringToByteArray(hashID2);
 
         int matchingBits = 0;
         boolean mismatchFound = false;
@@ -364,15 +364,15 @@ public class FullNode implements FullNodeInterface {
 
     private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
         byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
-        String nodeHashID = bytesToHex(nodeByte);
+//        String nodeHashID = bytesToHex(nodeByte);
 
-        int distance = calculateDistance(selfHashID, nodeHashID);
+        int distance = calculateDistance(selfHashID, nodeByte);
 
         updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
     }
 
     private List<NodeInfo> handleNearestRequest(String hex){
-        int distance = calculateDistance(selfHashID, hex);
+        int distance = calculateDistance(selfHashID, hexStringToByteArray(hex));
 
         int maxNodes = 3;
         List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
