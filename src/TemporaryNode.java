@@ -111,7 +111,10 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
             String response = in.readLine();
 
-            if (response.equals("FAILED")){
+            if (response.equals("SUCCESS")) {
+                System.out.println("Received: SUCCESS");
+                return true;
+            } else if (response.equals("FAILED")){
                 System.out.println("Received: FAILED");
 
                 byte[] keyHashID = HashID.computeHashID(key);
@@ -130,7 +133,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
-                this.end("Storing failed");
+                this.end("Received FAILED in PUT");
 
                 NodeInfo closest = closestNodes.get(0);
 
@@ -145,12 +148,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 if (start(closest.name, closest.address)) {
                     store(key, value);
                 }
-            } else if (response.equals("SUCCESS")) {
-                System.out.println("Received: SUCCESS");
-                return true;
             }
             return false;
-            
+
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
