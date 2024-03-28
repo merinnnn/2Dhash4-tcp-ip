@@ -107,7 +107,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             String response = in.readLine();
 
             if (response.equals("FAILED")){
-                byte[] keyHashID = HashID.computeHashID(key);
+                byte[] keyHashID = HashID.computeHashID(key + "\n");
                 String keyHashIDHex = bytesToHex(keyHashID);
                 List<String> nearestResult = sendNearest(keyHashIDHex);
                 List<NodeInfo> closestNodes = new ArrayList<>();
