@@ -112,6 +112,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
             String response = in.readLine();
 
             if (response.equals("FAILED")){
+                System.out.println("Received: FAILED");
+
                 byte[] keyHashID = HashID.computeHashID(key);
                 String keyHashIDHex = bytesToHex(keyHashID);
 
@@ -143,10 +145,12 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 if (start(closest.name, closest.address)) {
                     store(key, value);
                 }
+            } else if (response.equals("SUCCESS")) {
+                System.out.println("Received: SUCCESS");
+                return true;
             }
-
-            System.out.println("Received: " + response + "\n");
-            return response.equals("SUCCESS");
+            return false;
+            
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
