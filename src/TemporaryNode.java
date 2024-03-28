@@ -133,7 +133,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
-                this.end("Received FAILED in PUT");
+                this.end("Received failed in put");
 
                 NodeInfo closest = closestNodes.get(0);
 
@@ -147,6 +147,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
                 if (start(closest.name, closest.address)) {
                     store(key, value);
+                    return true;
                 }
             }
             return false;
