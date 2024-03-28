@@ -8,7 +8,9 @@
 
 
 import java.io.*;
+import java.net.InetAddress;
 import java.net.Socket;
+import java.sql.SQLOutput;
 
 // DO NOT EDIT starts
 interface TemporaryNodeInterface {
@@ -31,14 +33,16 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return false if the 2D#4 network can't be contacted
         String[] addressSplit = startingNodeAddress.split(":");
         try {
-            socket = new Socket(addressSplit[0], Integer.parseInt(addressSplit[1]));
+            socket = new Socket(InetAddress.getByName(addressSplit[0]), Integer.parseInt(addressSplit[1]));
             out = new OutputStreamWriter(socket.getOutputStream());
             in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
             out.write("START 1 " + startingNodeName + "\n");
             out.flush();
+            System.out.println("START 1 " + startingNodeName);
 
             String response = in.readLine();
+            System.out.println("Received: " + response + "\n");
             return response.startsWith("START");
         } catch (IOException e) {
 //            throw new RuntimeException(e);
@@ -52,22 +56,15 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return true if the store worked
 	// Return false if the store failed
         try {
-//            if (!key.endsWith("\n")){
-//                key += "\n";
-//            }
-//            if (!value.endsWith("\n")){
-//                value += "\n";
-//            }
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
 
             out.write("PUT? " + keyNo + " " + valueNo + "\n" + key + value);
-//            out.write(key);
-//            out.write(value);
             out.flush();
+            System.out.println("Sent: PUT? " + keyNo + " " + valueNo + "\n" + key + value);
 
             String response = in.readLine();
-            System.out.println(response);
+            System.out.println("Received: " + response + "\n");
             return response.equals("SUCCESS");
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -90,7 +87,10 @@ public class TemporaryNode implements TemporaryNodeInterface {
             out.write(key);
             out.flush();
 
+            System.out.println("Sent: GET? " + keyNo);
+
             String response = in.readLine();
+
             if (response.startsWith("VALUE")) {
                 int valueNo = Integer.parseInt(response.split(" ")[1]);
                 StringBuilder value = new StringBuilder();
@@ -101,6 +101,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
                         value.append("\n");
                     }
                 }
+
+                System.out.println("Received: VALUE " + valueNo + "\n" + value.toString());
                 return value.toString();
             } else {
                 return null;
@@ -118,6 +120,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         try {
             out.write("END " + reason);
             out.flush();
+            System.out.println("Sent: END " + reason + "\n");
             if (in != null) in.close();
             if (out != null) out.close();
             if (socket != null) socket.close();
@@ -128,10 +131,15 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
     public void sendNotify(String name){
         try {
-            out.write("NOTIFY? \n");
-            out.write(name + "\n");
-            out.write("127.0.0.1:2244");
+            out.write("NOTIFY? \n" + name + "\n" + "127.0.0.1:2244\n");
+//            out.write(name + "\n");
+//            out.write("127.0.0.1:2244");
             out.flush();
+            System.out.println("Sent: NOTIFY?" + "\n" + name + "\n" + "127.0.0.1:2244\n");
+
+            String response = in.readLine();
+            System.out.println("Received: " + response + "\n");
+
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -142,15 +150,23 @@ public class TemporaryNode implements TemporaryNodeInterface {
         if (node.start("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244")) {
             System.out.println("Connected to the network.");
             node.sendNotify("abdu.Muhamamd@city.ac.uk:YourNodeName");
-//            node.sendNotify("mo.Muhamamd@city.ac.uk:YourNodeName");
-//            node.sendNotify("himi.Muhamamd@city.ac.uk:YourNodeName");
-//            node.sendNotify("Merin.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Mo.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Himi.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Taha.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Nazifa.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Aram.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Metin.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Rideone.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Amna.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Abdu.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Arzu.Muhamamd@city.ac.uk:YourNodeName");
+            node.sendNotify("Niriksha.Muhamamd@city.ac.uk:YourNodeName");
 
             boolean storeSuccess = node.store("Welcome\n","Hello\nWorld!\n");
-            System.out.println("Store operation was " + (storeSuccess ? "successful" : "unsuccessful"));
+//            System.out.println("Store operation was " + (storeSuccess ? "successful" : "unsuccessful"));
 
             String value = node.get("Welcome");
-            System.out.println("Get operation returned: " + value);
+//            System.out.println("Get operation returned: " + value);
 
             node.endCommunication("Completed tasks");
         } else {

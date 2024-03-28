@@ -23,6 +23,9 @@ interface FullNodeInterface {
 
 public class FullNode implements FullNodeInterface {
 
+
+    boolean started = false;
+
     private String nodeName;
     private String nodeAddress;
     private String selfHashID;
@@ -38,6 +41,7 @@ public class FullNode implements FullNodeInterface {
             byte[] nodeByte = HashID.computeHashID(this.nodeName + "\n");
             this.selfHashID = bytesToHex(nodeByte);
         } catch (Exception e) {
+            e.printStackTrace();
             throw new RuntimeException(e);
         }
         NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
@@ -137,6 +141,7 @@ public class FullNode implements FullNodeInterface {
             serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
             return true;
         } catch (IOException e) {
+            e.printStackTrace();
             System.err.println("Could not listen on " + ipAddress + ":" + portNumber);
             System.err.println(e.getMessage());
             return false;
@@ -148,9 +153,11 @@ public class FullNode implements FullNodeInterface {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                new Thread(() -> handleClient(clientSocket)).start();
+//                new Thread(() -> handleClient(clientSocket)).start();
+                handleClient(clientSocket);
             }
         } catch (IOException e) {
+            e.printStackTrace();
             System.err.println("Error accepting connection");
             System.err.println(e.getMessage());
         }
@@ -158,17 +165,16 @@ public class FullNode implements FullNodeInterface {
 
     private void handleClient(Socket clientSocket) {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-             Writer out = new OutputStreamWriter(clientSocket.getOutputStream())) {
+             OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
             String inputLine;
-            boolean started = false;
             while ((inputLine = in.readLine()) != null) {
-                System.out.println(inputLine);
-
+//                System.out.println(inputLine);
                 if (inputLine.startsWith("START") && !started) {
-                    // Simulate agreeing on protocol version and acknowledging the node's name
-                    // For simplicity, echoing back the received message or sending a predetermined response
+                    System.out.println("Received: " + inputLine);
                     out.write("START 1 FullNodeAcknowledged\n");
+                    out.flush();
+                    System.out.println("Sent: START 1 FullNodeAcknowledged\n");
                     started = true;
                     continue;
                 }
@@ -185,10 +191,13 @@ public class FullNode implements FullNodeInterface {
                     }
 
                     if (inputLine.startsWith("ECHO?")) {
+                        System.out.println("Received: " + inputLine);
                         out.write("OHCE\n");
+                        out.flush();
 
 
                     } else if (inputLine.startsWith("PUT?")) {
+                        System.out.println("Received: " + inputLine);
                         // Expected format: PUT? <key> <value> key value
                         String[] headerParts = inputLine.split(" ");
                         if (headerParts.length == 3) {
@@ -223,8 +232,11 @@ public class FullNode implements FullNodeInterface {
                                 byte[] keyHashID = HashID.computeHashID(key + "\n");
                                 keyHashIDHex = bytesToHex(keyHashID);
                             } catch (Exception e) {
+                                e.printStackTrace();
                                 System.err.println("Error computing hashID: " + e.getMessage());
                                 out.write("FAILED\n");
+                                out.flush();
+                                System.out.println("Sent: FAILED\n");
                             }
 
 //                            for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
@@ -235,26 +247,33 @@ public class FullNode implements FullNodeInterface {
 //                                }
 //                            }
 
+                            System.out.println("Closest Nodes:");
                             for (NodeInfo node : handleNearestRequest(keyHashIDHex)) {
                                 System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
                             }
-                            System.out.println(handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0)));
+//                            System.out.println(handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0)));
 
                             if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
                                 store.put(keyHashIDHex, value);
                                 out.write("SUCCESS\n");
-                                System.out.println(1);
+                                out.flush();
+                                System.out.println("Sent: SUCCESS\n");
                             } else {
                                 out.write("FAILED\n");
+                                out.flush();
+                                System.out.println("Sent: FAILED\n");
                             }
 
                         } else {
                             out.write("FAILED\n");
+                            out.flush();
+                            System.out.println("Sent: FAILED\n");
                         }
 
 
                     } else if (inputLine.startsWith("GET?")) {
                         // Expected format: GET? <key>
+                        System.out.println("Received: " + inputLine);
                         String[] headerParts = inputLine.split(" ", 2);
                         if (headerParts.length == 2) {
                             int keyNo = Integer.parseInt(headerParts[1]);
@@ -273,35 +292,51 @@ public class FullNode implements FullNodeInterface {
                             if (store.containsKey(keyHashIDHex)){
                                 String[] values = store.get(keyHashIDHex).split("\n");
                                 out.write("VALUE " + values.length + "\n");
+                                System.out.println("Sent: VALUE " + values.length);
                                 for (String value : values){
                                     out.write(value + "\n");
+                                    System.out.println(value);
                                 }
+                                System.out.println();
+                                out.flush();
                             }
                         }
 
 
                     } else if (inputLine.startsWith("NEAREST?")) {
-                        // This is simplified. A real implementation would compute distances and return closest nodes
+                        System.out.println("Received: " + inputLine);
                         String[] headerParts = inputLine.split(" ");
                         if (headerParts.length == 2){
                             String hex = headerParts[1];
                             List<NodeInfo> nodes = handleNearestRequest(hex);
                             out.write("NODES " + nodes.size() + "\n");
+                            System.out.println("Sent: NODES " + nodes.size());
                             for (NodeInfo node : nodes){
                                 out.write(node.name + "\n");
                                 out.write(node.address + "\n");
+                                System.out.println(node.name + "\n" + node.address);
                             }
+                            System.out.println();
+                            out.flush();
                         } else {
                             out.write("NODES 0\n");
+                            out.flush();
                         }
 
 
                     } else if (inputLine.startsWith("NOTIFY?")) {
                         // Expected format: NOTIFY? <name> <address>
-                        String nodeName = in.readLine(); // Node name
-                        String nodeAddress = in.readLine(); // Node address
+                        System.out.println("Received: " + inputLine);
+                        String nodeName = in.readLine();
+                        String nodeAddress = in.readLine();
+                        System.out.println(nodeName + "\n" + nodeAddress);
                         handleNotifyRequest(nodeName, nodeAddress);
+
                         out.write("NOTIFIED\n");
+                        out.flush();
+                        System.out.println("Sent: NOTIFIED\n");
+
+                        System.out.println("Updated Network Map:");
                         for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
                             int ss = entry.getKey();
                             List<NodeInfo> values = entry.getValue();
@@ -309,16 +344,19 @@ public class FullNode implements FullNodeInterface {
                                 System.out.println(ss + " => " + v.name);
                             }
                         }
+                        System.out.println();
                     }
                 }
                 out.flush();
             }
         } catch (Exception e) {
-            System.err.println("Error handling client: " + e.getMessage());
+            System.err.println("Error handling client: ");
+            e.printStackTrace();
         } finally {
             try {
                 clientSocket.close();
             } catch (IOException e) {
+                e.printStackTrace();
                 System.err.println("Error closing client socket: " + e.getMessage());
             }
         }
@@ -336,15 +374,17 @@ public class FullNode implements FullNodeInterface {
     private List<NodeInfo> handleNearestRequest(String hex){
         int distance = calculateDistance(selfHashID, hex);
 
-
         int maxNodes = 3;
         List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
         for (Integer key : networkMap.keySet()){
             int diff = Math.abs(key - distance);
             diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
         }
+
         diffs.sort(Map.Entry.comparingByKey());
+
         List<NodeInfo> result = new ArrayList<>();
+
         for (Map.Entry<Integer, Integer> diffEntry : diffs){
             if (result.size() >= maxNodes) break;
             List<NodeInfo> values = networkMap.get(diffEntry.getValue());
