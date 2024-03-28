@@ -97,6 +97,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return true if the store worked
 	// Return false if the store failed
         try {
+            List<NodeInfo> visitedNodes = new ArrayList<>();
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
 
@@ -115,7 +116,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     String nodeName = entity.split(":")[0];
                     String nodeAddress = entity.split(":")[1];
                     closestNodes.add(new NodeInfo(nodeName, nodeAddress, 0));
-            }
+                }
 
                 for (NodeInfo node : closestNodes){
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
@@ -131,8 +132,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     }
                 }
 
-                if (this.start(closest.name, closest.address)) {
-                    this.store(key, value);
+                if (start(closest.name, closest.address)) {
+                    store(key, value);
                 }
             }
 
@@ -193,7 +194,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
     public void end(String reason) {
         try {
-            out.write("END " + reason);
+            out.write("END " + reason + "\n");
             out.flush();
             System.out.println("Sent: END " + reason);
             if (in != null) in.close();
@@ -247,6 +248,24 @@ public class TemporaryNode implements TemporaryNodeInterface {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public boolean echo(){
+        try {
+            out.write("ECHO\n");
+            out.flush();
+            System.out.println("Sent: ECHO");
+
+            String response = in.readLine();
+            if (response.equals("OHCE")){
+                System.out.println("Received: OHCE\n");
+                return true;
+            }
+            return false;
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
     }
 
     public static void main(String[] args) {
