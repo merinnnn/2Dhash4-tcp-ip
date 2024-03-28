@@ -117,6 +117,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 for (String entity : nearestResult){
                     String nodeName = entity.split(":")[0];
                     String nodeAddress = entity.split(":")[1];
+                    System.out.println(nodeName +  " " + nodeAddress);
                     closestNodes.add(new NodeInfo(nodeName, nodeAddress, 0));
                 }
 
