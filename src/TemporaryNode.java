@@ -187,8 +187,10 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     }
                 }
 
-                System.out.println("Received: VALUE " + valueNo + "\n" + value.toString());
-                return value.toString();
+                String result = value.toString();
+
+                System.out.println("Received: VALUE " + valueNo + "\n" + result);
+                return result;
 
             } else if (response.startsWith("NOPE")){
                 System.out.println("Received: NOPE");
