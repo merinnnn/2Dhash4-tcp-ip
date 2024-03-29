@@ -30,6 +30,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
    private Socket socket;
    private Writer out;
    private BufferedReader in;
+   private Map<String, String> visitedNodes = new HashMap<>();
 
     private int calculateDistance(byte[] hash1, byte[] hash2) {
 //        byte[] hash1 = hexStringToByteArray(hashID1);
@@ -87,6 +88,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
 
             String response = in.readLine();
             System.out.println("Received: " + response + "\n");
+            visitedNodes.put(startingNodeName, startingNodeAddress);
             return response.startsWith("START");
         } catch (IOException e) {
 //            throw new RuntimeException(e);
@@ -100,7 +102,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return true if the store worked
 	// Return false if the store failed
         try {
-            List<NodeInfo> visitedNodes = new ArrayList<>();
 
             int keyNo = key.split("\n").length;
             int valueNo = value.split("\n").length;
@@ -161,7 +162,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Return the string if the get worked
 	// Return null if it didn't
         try {
-
             if (!key.endsWith("\n")){
                 key += "\n";
             }
@@ -216,7 +216,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 NodeInfo closest = closestNodes.get(0);
 
                 for (NodeInfo node : closestNodes){
-                    if (node.distance < closest.distance){
+                    if (node.distance < closest.distance && !visitedNodes.containsKey(node.name)){
                         closest = node;
                     }
                 }
@@ -224,6 +224,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Closest node: " + closest.name + " " + closest.address);
 
                 if (start(closest.name, closest.address)) {
+                    if (get(key).startsWith("VALUE")){
+                        visitedNodes = new HashMap<>();
+                    }
                     return get(key);
                 }
                 return null;
