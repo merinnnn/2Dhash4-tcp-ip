@@ -133,7 +133,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
-                this.end("Received failed in put");
+                this.end("Received failed from node");
 
                 NodeInfo closest = closestNodes.get(0);
 
@@ -146,8 +146,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Closest node: " + closest.name + " " + closest.address);
 
                 if (start(closest.name, closest.address)) {
-                    store(key, value);
-                    return true;
+                    return store(key, value);
                 }
             }
             return false;
@@ -192,6 +191,39 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 return value.toString();
 
             } else if (response.startsWith("NOPE")){
+                System.out.println("Received: NOPE");
+
+                byte[] keyHashID = HashID.computeHashID(key);
+                String keyHashIDHex = bytesToHex(keyHashID);
+
+                Map<String, String> nearestResult = sendNearest(keyHashIDHex);
+                List<NodeInfo> closestNodes = new ArrayList<>();
+
+                for (String entity : nearestResult.keySet()){
+//                    String nodeName = entity;
+//                    String nodeAddress = nearestResult.get(entity);
+                    closestNodes.add(new NodeInfo(entity, nearestResult.get(entity), 0));
+                }
+
+                for (NodeInfo node : closestNodes){
+                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
+                }
+
+                this.end("Received nope from node");
+
+                NodeInfo closest = closestNodes.get(0);
+
+                for (NodeInfo node : closestNodes){
+                    if (node.distance < closest.distance){
+                        closest = node;
+                    }
+                }
+
+                System.out.println("Closest node: " + closest.name + " " + closest.address);
+
+                if (start(closest.name, closest.address)) {
+                    return get(key);
+                }
                 return null;
             } else {
                 return null;
