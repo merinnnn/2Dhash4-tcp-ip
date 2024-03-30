@@ -245,11 +245,14 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     if (get(key) != null){
                         visitedNodes = new HashMap<>();
                     }
+                    visitedNodes.put(connectedNodeName, connectedNodeAddress);
                     return get(key);
                 }
 //                visitedNodes = new HashMap<>();
+                visitedNodes.put(connectedNodeName, connectedNodeAddress);
                 return null;
             } else {
+                visitedNodes.put(connectedNodeName, connectedNodeAddress);
                 return null;
             }
         } catch (IOException e) {
