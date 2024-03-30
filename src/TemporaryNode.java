@@ -224,7 +224,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Closest node: " + closest.name + " " + closest.address);
 
                 if (start(closest.name, closest.address)) {
-                    if (get(key).startsWith("VALUE")){
+                    if (get(key) != null){
                         visitedNodes = new HashMap<>();
                     }
                     return get(key);
