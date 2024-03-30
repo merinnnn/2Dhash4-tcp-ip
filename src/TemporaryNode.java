@@ -226,6 +226,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     }
                 }
 
+                System.out.println("Visited nodes:");
                 for (String node : visitedNodes.keySet()){
                     System.out.println(node);
                     System.out.println(visitedNodes.get(node));
