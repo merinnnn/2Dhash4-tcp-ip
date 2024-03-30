@@ -32,6 +32,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
    private BufferedReader in;
    private Map<String, String> visitedNodes = new HashMap<>();
 
+   public String connectedNodeName;
+   public String connectedNodeAddress;
+
     private int calculateDistance(byte[] hash1, byte[] hash2) {
 //        byte[] hash1 = hexStringToByteArray(hashID1);
 //        byte[] hash2 = hexStringToByteArray(hashID2);
@@ -76,6 +79,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
 	// Implement this!
 	// Return true if the 2D#4 network can be contacted
 	// Return false if the 2D#4 network can't be contacted
+        connectedNodeName = startingNodeName;
+        connectedNodeAddress = startingNodeAddress;
         String[] addressSplit = startingNodeAddress.split(":");
         try {
             socket = new Socket(InetAddress.getByName(addressSplit[0]), Integer.parseInt(addressSplit[1]));
@@ -220,6 +225,13 @@ public class TemporaryNode implements TemporaryNodeInterface {
                         closest = node;
                     }
                 }
+
+                for (String node : visitedNodes.keySet()){
+                    System.out.println(node);
+                    System.out.println(visitedNodes.get(node));
+                }
+
+//                if (closest.name.equals(connectedNodeName)) return null;
 
                 if (visitedNodes.containsKey(closest.name)){
                     System.out.println("All nodes visited");
