@@ -219,7 +219,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 NodeInfo closest = closestNodes.get(0);
 
                 for (NodeInfo node : closestNodes){
-                    if (node.distance < closest.distance && !visitedNodes.containsKey(node.name)){
+                    if (node.distance <= closest.distance && !visitedNodes.containsKey(node.name)){
                         closest = node;
                     }
                 }
