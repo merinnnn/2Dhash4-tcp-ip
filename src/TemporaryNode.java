@@ -10,11 +10,7 @@
 import java.io.*;
 import java.net.InetAddress;
 import java.net.Socket;
-import java.sql.SQLOutput;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 // DO NOT EDIT starts
 interface TemporaryNodeInterface {
@@ -35,45 +31,45 @@ public class TemporaryNode implements TemporaryNodeInterface {
    public String connectedNodeName;
    public String connectedNodeAddress;
 
-    private int calculateDistance(byte[] hash1, byte[] hash2) {
-//        byte[] hash1 = hexStringToByteArray(hashID1);
-//        byte[] hash2 = hexStringToByteArray(hashID2);
-
-        int matchingBits = 0;
-        boolean mismatchFound = false;
-
-        // Iterate byte by byte
-        for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
-            byte b1 = hash1[i];
-            byte b2 = hash2[i];
-
-            // Compare bit by bit starting from the most significant bit
-            for (int bit = 7; bit >= 0; bit--) {
-                if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
-                    matchingBits++;
-                } else {
-                    // Once a mismatch is found, stop counting
-                    mismatchFound = true;
-                    break;
-                }
-            }
-        }
-
-        // Distance is 256 (total bits in SHA-256 hash) minus the number of matching leading bits
-        return 256 - matchingBits;
-    }
-
-    private static String bytesToHex(byte[] hash) {
-        StringBuilder hexString = new StringBuilder(2 * hash.length);
-        for (byte b : hash) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) {
-                hexString.append('0');
-            }
-            hexString.append(hex);
-        }
-        return hexString.toString();
-    }
+//    private int calculateDistance(byte[] hash1, byte[] hash2) {
+////        byte[] hash1 = hexStringToByteArray(hashID1);
+////        byte[] hash2 = hexStringToByteArray(hashID2);
+//
+//        int matchingBits = 0;
+//        boolean mismatchFound = false;
+//
+//        // Iterate byte by byte
+//        for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
+//            byte b1 = hash1[i];
+//            byte b2 = hash2[i];
+//
+//            // Compare bit by bit starting from the most significant bit
+//            for (int bit = 7; bit >= 0; bit--) {
+//                if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
+//                    matchingBits++;
+//                } else {
+//                    // Once a mismatch is found, stop counting
+//                    mismatchFound = true;
+//                    break;
+//                }
+//            }
+//        }
+//
+//        // Distance is 256 (total bits in SHA-256 hash) minus the number of matching leading bits
+//        return 256 - matchingBits;
+//    }
+//
+//    private static String bytesToHex(byte[] hash) {
+//        StringBuilder hexString = new StringBuilder(2 * hash.length);
+//        for (byte b : hash) {
+//            String hex = Integer.toHexString(0xff & b);
+//            if (hex.length() == 1) {
+//                hexString.append('0');
+//            }
+//            hexString.append(hex);
+//        }
+//        return hexString.toString();
+//    }
 
     public boolean start(String startingNodeName, String startingNodeAddress) {
 	// Implement this!
@@ -124,9 +120,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Received: FAILED");
 
                 byte[] keyHashID = HashID.computeHashID(key);
-                String keyHashIDHex = bytesToHex(keyHashID);
+                String keyHashIDHex = HashID.bytesToHex(keyHashID);
 
-                Map<String, String> nearestResult = sendNearest(keyHashIDHex);
+                Map<String, String> nearestResult = nearest(keyHashIDHex);
                 List<NodeInfo> closestNodes = new ArrayList<>();
 
                 for (String entity : nearestResult.keySet()){
@@ -136,7 +132,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 }
 
                 for (NodeInfo node : closestNodes){
-                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
+                    node.distance = HashID.calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
                 this.end("Received failed from node");
@@ -201,9 +197,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Received: NOPE");
 
                 byte[] keyHashID = HashID.computeHashID(key);
-                String keyHashIDHex = bytesToHex(keyHashID);
+                String keyHashIDHex = HashID.bytesToHex(keyHashID);
 
-                Map<String, String> nearestResult = sendNearest(keyHashIDHex);
+                Map<String, String> nearestResult = nearest(keyHashIDHex);
                 List<NodeInfo> closestNodes = new ArrayList<>();
 
                 for (String entity : nearestResult.keySet()){
@@ -213,7 +209,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 }
 
                 for (NodeInfo node : closestNodes){
-                    node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
+                    node.distance = HashID.calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
                 NodeInfo closest = closestNodes.get(0);
@@ -293,16 +289,14 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
-    public Map<String, String> sendNearest(String hex){
+    public Map<String, String> nearest(String hex){
         try {
             Map<String, String> result = new HashMap<>();
             out.write("NEAREST? " + hex + "\n");
             out.flush();
             System.out.println("Sent: NEAREST? " + hex);
 
-//            System.out.println(0);
             String response = in.readLine();
-//            System.out.println(1);
 
             System.out.println("Received: " + response);
             int nodeNo = Integer.parseInt(response.split(" ")[1]);
@@ -356,11 +350,15 @@ public class TemporaryNode implements TemporaryNodeInterface {
             node.sendNotify("Arzu.Muhamamd@city.ac.uk:YourNodeName");
             node.sendNotify("Niriksha.Muhamamd@city.ac.uk:YourNodeName");
 
-            boolean storeSuccess = node.store("Welcome\n","Hello\nWorld!\n");
-//            System.out.println("Store operation was " + (storeSuccess ? "successful" : "unsuccessful"));
+            try {
+                node.nearest(Arrays.toString(HashID.hexStringToByteArray(Arrays.toString(HashID.computeHashID("jcjhbbsicdgsk")))));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
 
-            String value = node.get("Welcome");
-//            System.out.println("Get operation returned: " + value);
+            node.store("Welcome\n","Hello\nWorld!\n");
+
+            node.get("Welcome");
 
             node.end("Completed tasks");
         } else {

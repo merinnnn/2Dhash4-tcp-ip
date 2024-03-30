@@ -39,7 +39,6 @@ public class FullNode implements FullNodeInterface {
         this.nodeAddress = nodeAddress;
         try {
             this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
-//            this.selfHashID = bytesToHex(nodeByte);
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException(e);
@@ -51,7 +50,6 @@ public class FullNode implements FullNodeInterface {
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
 
-        // Ensure the list for this distance exists before attempting to access or modify it
         List<NodeInfo> nodesAtDistance = networkMap.computeIfAbsent(dist, k -> new ArrayList<>());
 
         if (nodesAtDistance.size() < 3) {
@@ -79,54 +77,6 @@ public class FullNode implements FullNodeInterface {
             }
         }
     }
-
-    private int calculateDistance(byte[] hash1, byte[] hash2) {
-//        byte[] hash1 = hexStringToByteArray(hashID1);
-//        byte[] hash2 = hexStringToByteArray(hashID2);
-
-        int matchingBits = 0;
-        boolean mismatchFound = false;
-
-        for (int i = 0; i < Math.min(hash1.length, hash2.length) && !mismatchFound; i++) {
-            byte b1 = hash1[i];
-            byte b2 = hash2[i];
-
-            for (int bit = 7; bit >= 0; bit--) {
-                if (((b1 >> bit) & 1) == ((b2 >> bit) & 1)) {
-                    matchingBits++;
-                } else {
-                    mismatchFound = true;
-                    break;
-                }
-            }
-        }
-        return 256 - matchingBits;
-    }
-
-
-    private byte[] hexStringToByteArray(String s) {
-        int len = s.length();
-        byte[] data = new byte[len / 2];
-        for (int i = 0; i < len; i += 2) {
-            data[i / 2] = (byte) ((Character.digit(s.charAt(i), 16) << 4)
-                    + Character.digit(s.charAt(i+1), 16));
-        }
-        return data;
-    }
-    private static String bytesToHex(byte[] hash) {
-        StringBuilder hexString = new StringBuilder(2 * hash.length);
-        for (byte b : hash) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) {
-                hexString.append('0');
-
-            }
-            hexString.append(hex);
-        }
-        return hexString.toString();
-    }
-
-
     public boolean listen(String ipAddress, int portNumber) {
 	// Implement this!
 	// Return true if the node can accept incoming connections
@@ -148,7 +98,6 @@ public class FullNode implements FullNodeInterface {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-//                new Thread(() -> handleClient(clientSocket)).start();
                 handleClient(clientSocket);
             }
         } catch (IOException e) {
@@ -164,18 +113,14 @@ public class FullNode implements FullNodeInterface {
 
             String inputLine;
             while ((inputLine = in.readLine()) != null) {
-//                System.out.println(inputLine);
+
                 if (inputLine.startsWith("START") && !started) {
-                    System.out.println("Received: " + inputLine);
-                    out.write("START 1 FullNodeAcknowledged\n");
-                    out.flush();
-                    System.out.println("Sent: START 1 FullNodeAcknowledged\n");
+                    handleStartRequest(in, out, inputLine);
                     started = true;
                     continue;
                 }
 
                 if (started) {
-                    // If an END message is received, prepare to close the connection
                     if (inputLine.startsWith("END")) {
                         System.out.println("Received end command: " + inputLine.substring(4));
                         in.close();
@@ -186,160 +131,15 @@ public class FullNode implements FullNodeInterface {
                     }
 
                     if (inputLine.startsWith("ECHO?")) {
-                        System.out.println("Received: " + inputLine);
-                        out.write("OHCE\n");
-                        out.flush();
-
-
+                        handleEchoRequest(in, out, inputLine);
                     } else if (inputLine.startsWith("PUT?")) {
-                        System.out.println("Received: " + inputLine);
-                        // Expected format: PUT? <key> <value> key value
-                        String[] headerParts = inputLine.split(" ");
-                        if (headerParts.length == 3) {
-                            int keyNo = Integer.parseInt(headerParts[1]);
-                            int valueNo = Integer.parseInt(headerParts[2]);
-
-                            StringBuilder keyBuilder = new StringBuilder();
-                            for (int i = 0; i < keyNo; i++) {
-                                keyBuilder.append(in.readLine());
-                                if (i < keyNo - 1) {
-                                    keyBuilder.append("\n");
-                                }
-                            }
-                            String key = keyBuilder.toString();
-                            System.out.println(key);
-
-                            StringBuilder valueBuilder = new StringBuilder();
-                            for (int i = 0; i < valueNo; i++) {
-                                valueBuilder.append(in.readLine());
-                                if (i < valueNo - 1) {
-                                    valueBuilder.append("\n");
-                                }
-                            }
-                            String value = valueBuilder.toString();
-                            System.out.println(value);
-
-                            String keyHashIDHex = "";
-                            try {
-//                                byte[] valueHashID = HashID.computeHashID(value + "\n");
-//                                String valueHashIDHex = bytesToHex(valueHashID);
-
-                                byte[] keyHashID = HashID.computeHashID(key + "\n");
-                                keyHashIDHex = bytesToHex(keyHashID);
-                            } catch (Exception e) {
-                                e.printStackTrace();
-                                System.err.println("Error computing hashID: " + e.getMessage());
-                                out.write("FAILED\n");
-                                out.flush();
-                                System.out.println("Sent: FAILED\n");
-                            }
-
-//                            for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
-//                                int ss = entry.getKey();
-//                                List<NodeInfo> values = entry.getValue();
-//                                for (NodeInfo v : values) {
-//                                    System.out.println(ss + " => " + v.name);
-//                                }
-//                            }
-
-                            System.out.println("Closest Nodes:");
-                            for (NodeInfo node : handleNearestRequest(keyHashIDHex)) {
-                                System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
-                            }
-//                            System.out.println(handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0)));
-
-                            if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
-                                store.put(keyHashIDHex, value);
-                                out.write("SUCCESS\n");
-                                out.flush();
-                                System.out.println("Sent: SUCCESS\n");
-                            } else {
-                                out.write("FAILED\n");
-                                out.flush();
-                                System.out.println("Sent: FAILED\n");
-                            }
-
-                        } else {
-                            out.write("FAILED\n");
-                            out.flush();
-                            System.out.println("Sent: FAILED\n");
-                        }
-
-
+                        handlePutRequest(in, out, inputLine);
                     } else if (inputLine.startsWith("GET?")) {
-                        // Expected format: GET? <key>
-                        System.out.println("Received: " + inputLine);
-                        String[] headerParts = inputLine.split(" ", 2);
-                        if (headerParts.length == 2) {
-                            int keyNo = Integer.parseInt(headerParts[1]);
-
-                            StringBuilder keyBuilder = new StringBuilder();
-                            for (int i = 0; i < keyNo; i++) {
-                                keyBuilder.append(in.readLine());
-                                if (i < keyNo - 1) {
-                                    keyBuilder.append("\n");
-                                }
-                            }
-                            String key = keyBuilder.toString();
-                            byte[] keyHashID = HashID.computeHashID(key + "\n");
-                            String keyHashIDHex = bytesToHex(keyHashID);
-
-                            if (store.containsKey(keyHashIDHex)){
-                                String[] values = store.get(keyHashIDHex).split("\n");
-                                out.write("VALUE " + values.length + "\n");
-                                System.out.println("Sent: VALUE " + values.length);
-                                for (String value : values){
-                                    out.write(value + "\n");
-                                    System.out.println(value);
-                                }
-                                System.out.println();
-                                out.flush();
-                            }
-                        }
-
-
+                        handleGetRequest(in, out, inputLine);
                     } else if (inputLine.startsWith("NEAREST?")) {
-                        System.out.println("Received: " + inputLine);
-                        String[] headerParts = inputLine.split(" ");
-                        if (headerParts.length == 2){
-                            String hex = headerParts[1];
-                            List<NodeInfo> nodes = handleNearestRequest(hex);
-                            out.write("NODES " + nodes.size() + "\n");
-                            System.out.println("Sent: NODES " + nodes.size());
-                            for (NodeInfo node : nodes){
-                                out.write(node.name + "\n");
-                                out.write(node.address + "\n");
-                                System.out.println(node.name + "\n" + node.address);
-                            }
-                            System.out.println();
-                            out.flush();
-                        } else {
-                            out.write("NODES 0\n");
-                            out.flush();
-                        }
-
-
+                        handleNearestRequest(in, out, inputLine);
                     } else if (inputLine.startsWith("NOTIFY?")) {
-                        // Expected format: NOTIFY? <name> <address>
-                        System.out.println("Received: " + inputLine);
-                        String nodeName = in.readLine();
-                        String nodeAddress = in.readLine();
-                        System.out.println(nodeName + "\n" + nodeAddress);
-                        handleNotifyRequest(nodeName, nodeAddress);
-
-                        out.write("NOTIFIED\n");
-                        out.flush();
-                        System.out.println("Sent: NOTIFIED\n");
-
-                        System.out.println("Updated Network Map:");
-                        for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
-                            int ss = entry.getKey();
-                            List<NodeInfo> values = entry.getValue();
-                            for (NodeInfo v : values) {
-                                System.out.println(ss + " => " + v.name);
-                            }
-                        }
-                        System.out.println();
+                        handleNotifyRequest(in, out, inputLine);
                     }
                 }
                 out.flush();
@@ -357,17 +157,182 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
+    private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
+        System.out.println("Received: " + inputLine);
+        out.write("START 1 FullNodeAcknowledged\n");
+        out.flush();
+        System.out.println("Sent: START 1 FullNodeAcknowledged\n");
+        started = true;
+    }
+    private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
+        System.out.println("Received: " + inputLine);
+        out.write("OHCE\n");
+        out.flush();
+    }
+
+    private void handlePutRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
+        System.out.println("Received: " + inputLine);
+        String[] headerParts = inputLine.split(" ");
+        if (headerParts.length == 3) {
+            int keyNo = Integer.parseInt(headerParts[1]);
+            int valueNo = Integer.parseInt(headerParts[2]);
+
+            StringBuilder keyBuilder = new StringBuilder();
+            for (int i = 0; i < keyNo; i++) {
+                keyBuilder.append(in.readLine());
+                if (i < keyNo - 1) {
+                    keyBuilder.append("\n");
+                }
+            }
+            String key = keyBuilder.toString();
+            System.out.println(key);
+
+            StringBuilder valueBuilder = new StringBuilder();
+            for (int i = 0; i < valueNo; i++) {
+                valueBuilder.append(in.readLine());
+                if (i < valueNo - 1) {
+                    valueBuilder.append("\n");
+                }
+            }
+            String value = valueBuilder.toString();
+            System.out.println(value);
+
+            String keyHashIDHex = "";
+            try {
+                byte[] keyHashID = HashID.computeHashID(key + "\n");
+                keyHashIDHex = HashID.bytesToHex(keyHashID);
+            } catch (Exception e) {
+                e.printStackTrace();
+                System.err.println("Error computing hashID: " + e.getMessage());
+                out.write("FAILED\n");
+                out.flush();
+                System.out.println("Sent: FAILED\n");
+            }
+
+            System.out.println("Closest Nodes:");
+            for (NodeInfo node : handleNearestRequest(keyHashIDHex)) {
+                System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
+            }
+            if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
+                store.put(keyHashIDHex, value);
+                out.write("SUCCESS\n");
+                out.flush();
+                System.out.println("Sent: SUCCESS\n");
+            } else {
+                out.write("FAILED\n");
+                out.flush();
+                System.out.println("Sent: FAILED\n");
+            }
+
+        } else {
+            out.write("FAILED\n");
+            out.flush();
+            System.out.println("Sent: FAILED\n");
+        }
+    }
+
+    private void handleGetRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
+        System.out.println("Received: " + inputLine);
+        String[] headerParts = inputLine.split(" ", 2);
+        if (headerParts.length == 2) {
+            int keyNo = Integer.parseInt(headerParts[1]);
+
+            StringBuilder keyBuilder = new StringBuilder();
+            for (int i = 0; i < keyNo; i++) {
+                keyBuilder.append(in.readLine());
+                if (i < keyNo - 1) {
+                    keyBuilder.append("\n");
+                }
+            }
+            String key = keyBuilder.toString();
+            byte[] keyHashID = HashID.computeHashID(key + "\n");
+            String keyHashIDHex = HashID.bytesToHex(keyHashID);
+
+            if (store.containsKey(keyHashIDHex)){
+                String[] values = store.get(keyHashIDHex).split("\n");
+                out.write("VALUE " + values.length + "\n");
+                System.out.println("Sent: VALUE " + values.length);
+                for (String value : values){
+                    out.write(value + "\n");
+                    System.out.println(value);
+                }
+                System.out.println();
+                out.flush();
+            }
+        }
+    }
+
+    private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
+        System.out.println("Received: " + inputLine);
+        String[] headerParts = inputLine.split(" ");
+        if (headerParts.length == 2){
+            String hex = headerParts[1];
+            int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
+
+            int maxNodes = 3;
+            List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
+            for (Integer key : networkMap.keySet()){
+                int diff = Math.abs(key - distance);
+                diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
+            }
+
+            diffs.sort(Map.Entry.comparingByKey());
+
+            List<NodeInfo> nodes = new ArrayList<>();
+
+            for (Map.Entry<Integer, Integer> diffEntry : diffs){
+                if (nodes.size() >= maxNodes) break;
+                List<NodeInfo> values = networkMap.get(diffEntry.getValue());
+                for (NodeInfo value : values){
+                    nodes.add(value);
+                    if (nodes.size() == maxNodes) break;
+                }
+            }
+
+            out.write("NODES " + nodes.size() + "\n");
+            System.out.println("Sent: NODES " + nodes.size());
+            for (NodeInfo node : nodes){
+                out.write(node.name + "\n");
+                out.write(node.address + "\n");
+                System.out.println(node.name + "\n" + node.address);
+            }
+            System.out.println();
+            out.flush();
+        } else {
+            out.write("NODES 0\n");
+            out.flush();
+            System.out.println("Sent: NODES 0 \n");
+        }
+    }
+
+
+    private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
+        System.out.println("Received: " + inputLine);
+        String nodeName = in.readLine();
+        String nodeAddress = in.readLine();
+        System.out.println(nodeName + "\n" + nodeAddress);
+
         byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
-//        String nodeHashID = bytesToHex(nodeByte);
-
-        int distance = calculateDistance(selfHashID, nodeByte);
-
+        int distance = HashID.calculateDistance(selfHashID, nodeByte);
         updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
+
+        out.write("NOTIFIED\n");
+        out.flush();
+        System.out.println("Sent: NOTIFIED\n");
+
+        System.out.println("Updated Network Map:");
+        for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
+            int ss = entry.getKey();
+            List<NodeInfo> values = entry.getValue();
+            for (NodeInfo v : values) {
+                System.out.println(ss + " => " + v.name);
+            }
+        }
+        System.out.println();
     }
 
     private List<NodeInfo> handleNearestRequest(String hex){
-        int distance = calculateDistance(selfHashID, hexStringToByteArray(hex));
+        int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
 
         int maxNodes = 3;
         List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
@@ -390,6 +355,14 @@ public class FullNode implements FullNodeInterface {
         }
 
         return result;
+    }
+
+    private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
+        byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
+
+        int distance = HashID.calculateDistance(selfHashID, nodeByte);
+
+        updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
     }
 
 
