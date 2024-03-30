@@ -230,7 +230,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     System.out.println(visitedNodes.get(node));
                 }
 
-                if (closest.name.equals(connectedNodeName)) return null;
+//                if (closest.name.equals(connectedNodeName)) return null;
 
                 if (visitedNodes.containsKey(closest.name)){
                     System.out.println("All nodes visited");
