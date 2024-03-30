@@ -221,6 +221,11 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     }
                 }
 
+                if (visitedNodes.containsKey(closest.name)){
+                    System.out.println("All nodes visited");
+                    return null;
+                }
+
                 System.out.println("Closest node: " + closest.name + " " + closest.address);
 
                 if (start(closest.name, closest.address)) {
@@ -229,6 +234,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     }
                     return get(key);
                 }
+//                visitedNodes = new HashMap<>();
                 return null;
             } else {
                 return null;
