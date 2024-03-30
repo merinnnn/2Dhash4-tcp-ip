@@ -216,8 +216,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     node.distance = calculateDistance(keyHashID, HashID.computeHashID(node.name+"\n"));
                 }
 
-                this.end("Received nope from node");
-
                 NodeInfo closest = closestNodes.get(0);
 
                 for (NodeInfo node : closestNodes){
@@ -240,6 +238,8 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 }
 
                 System.out.println("Closest node: " + closest.name + " " + closest.address);
+
+                this.end("Received nope from node");
 
                 if (start(closest.name, closest.address)) {
                     if (get(key) != null){
