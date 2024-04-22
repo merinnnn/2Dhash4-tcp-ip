@@ -26,7 +26,7 @@ public class FullNode implements FullNodeInterface {
 
     boolean started = false;
 
-    private String nodeName;
+    private String nodeName  = "Merin.Muhamamd@city.ac.uk:YourNodeName";
     private String nodeAddress;
     private byte[] selfHashID;
 
@@ -34,18 +34,18 @@ public class FullNode implements FullNodeInterface {
     private final Map<String, String> store = new Hashtable<>();
     private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();
 
-    public void setupCurrentNode(String nodeName, String nodeAddress) {
-        this.nodeName = nodeName;
-        this.nodeAddress = nodeAddress;
-        try {
-            this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException(e);
-        }
-        NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
-        updateNetworkMap(selfNode);
-    }
+//    public void setupCurrentNode(String nodeName, String nodeAddress) {
+//        this.nodeName = nodeName;
+////        this.nodeAddress = nodeAddress;
+//        try {
+//            this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//            throw new RuntimeException(e);
+//        }
+//        NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
+//        updateNetworkMap(selfNode);
+//    }
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
@@ -81,6 +81,15 @@ public class FullNode implements FullNodeInterface {
 	// Implement this!
 	// Return true if the node can accept incoming connections
 	// Return false otherwise
+        this.nodeAddress = ipAddress + ":" + portNumber;
+        try {
+            this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException(e);
+        }
+        NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
+        updateNetworkMap(selfNode);
 
         try {
             serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
@@ -368,7 +377,7 @@ public class FullNode implements FullNodeInterface {
 
     public static void main(String[] args) {
         FullNode node = new FullNode();
-        node.setupCurrentNode("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
+//        node.setupCurrentNode("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
 
         if (node.listen("localhost", 2244)) {
             System.out.println("Full Node listening on localhost:2244");

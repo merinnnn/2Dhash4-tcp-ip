@@ -351,7 +351,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             node.sendNotify("Niriksha.Muhamamd@city.ac.uk:YourNodeName");
 
             try {
-                node.nearest(Arrays.toString(HashID.hexStringToByteArray(Arrays.toString(HashID.computeHashID("jcjhbbsicdgsk")))));
+                node.nearest(Arrays.toString(HashID.hexStringToByteArray(Arrays.toString(HashID.computeHashID("jcjhbbsicdgsk\n")))));
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
