@@ -96,7 +96,8 @@ public class FullNode implements FullNodeInterface {
         System.out.println(3);
         try {
             System.out.println(4);
-            serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
+            InetAddress addr = InetAddress.getByName(nodeAddress);
+            serverSocket = new ServerSocket(portNumber, 50, addr);
             System.out.println(5);
             return true;
         } catch (IOException e) {
