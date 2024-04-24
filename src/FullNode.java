@@ -82,6 +82,7 @@ public class FullNode implements FullNodeInterface {
 	// Return true if the node can accept incoming connections
 	// Return false otherwise
         this.nodeAddress = ipAddress + ":" + portNumber;
+        System.out.println(nodeAddress);
         System.out.println(0);
         try {
             System.out.println(1);
@@ -96,7 +97,7 @@ public class FullNode implements FullNodeInterface {
         System.out.println(3);
         try {
             System.out.println(4);
-            InetAddress addr = InetAddress.getByName(nodeAddress);
+            InetAddress addr = InetAddress.getByName(ipAddress);
             serverSocket = new ServerSocket(portNumber, 50, addr);
             System.out.println(5);
             return true;
