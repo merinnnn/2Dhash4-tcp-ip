@@ -95,6 +95,7 @@ public class FullNode implements FullNodeInterface {
             serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
             return true;
         } catch (IOException e) {
+            System.out.println("Hola soy Dora");
             e.printStackTrace();
             System.err.println("Could not listen on " + ipAddress + ":" + portNumber);
             System.err.println(e.getMessage());
