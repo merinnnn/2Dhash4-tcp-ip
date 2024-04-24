@@ -93,9 +93,11 @@ public class FullNode implements FullNodeInterface {
         }
         NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
         updateNetworkMap(selfNode);
-
+        System.out.println(3);
         try {
+            System.out.println(4);
             serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
+            System.out.println(5);
             return true;
         } catch (IOException e) {
             e.printStackTrace();
