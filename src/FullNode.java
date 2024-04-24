@@ -82,8 +82,11 @@ public class FullNode implements FullNodeInterface {
 	// Return true if the node can accept incoming connections
 	// Return false otherwise
         this.nodeAddress = ipAddress + ":" + portNumber;
+        System.out.println(0);
         try {
+            System.out.println(1);
             this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
+            System.out.println(2);
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException(e);
@@ -95,7 +98,6 @@ public class FullNode implements FullNodeInterface {
             serverSocket = new ServerSocket(portNumber, 50, InetAddress.getByName(ipAddress));
             return true;
         } catch (IOException e) {
-            System.out.println("Hola soy Dora");
             e.printStackTrace();
             System.err.println("Could not listen on " + ipAddress + ":" + portNumber);
             System.err.println(e.getMessage());
