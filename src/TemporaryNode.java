@@ -162,8 +162,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 List<NodeInfo> closestNodes = new ArrayList<>();
 
                 for (String entity : nearestResult.keySet()){
-//                    String nodeName = entity;
-//                    String nodeAddress = nearestResult.get(entity);
                     closestNodes.add(new NodeInfo(entity, nearestResult.get(entity), 0));
                 }
 
@@ -210,9 +208,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 visitedNodes.put(connectedNodeName, connectedNodeAddress);
                 return null;
             }
-        } catch (IOException e) {
-            System.out.println("IO error during get operation: " + e.getMessage());
-            return null;
         } catch (Exception e) {
             System.err.println("Error during GET operation: " + e.getMessage());
             return null;
@@ -258,6 +253,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
             String response = in.readLine();
 
             System.out.println("Received: " + response);
+
             int nodeNo = Integer.parseInt(response.split(" ")[1]);
             String nodeName;
             String nodeAddress;

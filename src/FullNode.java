@@ -220,10 +220,10 @@ public class FullNode implements FullNodeInterface {
             }
 
             System.out.println("Closest Nodes:");
-            for (NodeInfo node : handleNearestRequest(keyHashIDHex)) {
+            for (NodeInfo node : doNearest(keyHashIDHex)) {
                 System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
             }
-            if (handleNearestRequest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
+            if (doNearest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
                 store.put(keyHashIDHex, value);
                 out.write("SUCCESS\n");
                 out.flush();
@@ -272,50 +272,6 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
-        System.out.println("Received: " + inputLine);
-        String[] headerParts = inputLine.split(" ");
-        if (headerParts.length == 2){
-            String hex = headerParts[1];
-            int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
-
-            int maxNodes = 3;
-            List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
-            for (Integer key : networkMap.keySet()){
-                int diff = Math.abs(key - distance);
-                diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
-            }
-
-            diffs.sort(Map.Entry.comparingByKey());
-
-            List<NodeInfo> nodes = new ArrayList<>();
-
-            for (Map.Entry<Integer, Integer> diffEntry : diffs){
-                if (nodes.size() >= maxNodes) break;
-                List<NodeInfo> values = networkMap.get(diffEntry.getValue());
-                for (NodeInfo value : values){
-                    nodes.add(value);
-                    if (nodes.size() == maxNodes) break;
-                }
-            }
-
-            out.write("NODES " + nodes.size() + "\n");
-            System.out.println("Sent: NODES " + nodes.size());
-            for (NodeInfo node : nodes){
-                out.write(node.name + "\n");
-                out.write(node.address + "\n");
-                System.out.println(node.name + "\n" + node.address);
-            }
-            System.out.println();
-            out.flush();
-        } else {
-            out.write("NODES 0\n");
-            out.flush();
-            System.out.println("Sent: NODES 0 \n");
-        }
-    }
-
-
     private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
         System.out.println("Received: " + inputLine);
         String nodeName = in.readLine();
@@ -341,7 +297,52 @@ public class FullNode implements FullNodeInterface {
         System.out.println();
     }
 
-    private List<NodeInfo> handleNearestRequest(String hex){
+    private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
+        System.out.println("Received: " + inputLine);
+        String[] headerParts = inputLine.split(" ");
+        if (headerParts.length == 2){
+            String hex = headerParts[1];
+//            int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
+//
+//            int maxNodes = 3;
+//            List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
+//            for (Integer key : networkMap.keySet()){
+//                int diff = Math.abs(key - distance);
+//                diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
+//            }
+//
+//            diffs.sort(Map.Entry.comparingByKey());
+//
+//            List<NodeInfo> nodes = new ArrayList<>();
+//
+//            for (Map.Entry<Integer, Integer> diffEntry : diffs){
+//                if (nodes.size() >= maxNodes) break;
+//                List<NodeInfo> values = networkMap.get(diffEntry.getValue());
+//                for (NodeInfo value : values){
+//                    nodes.add(value);
+//                    if (nodes.size() == maxNodes) break;
+//                }
+//            }
+
+            List<NodeInfo> nodes = doNearest(hex);
+
+            out.write("NODES " + nodes.size() + "\n");
+            System.out.println("Sent: NODES " + nodes.size());
+            for (NodeInfo node : nodes){
+                out.write(node.name + "\n");
+                out.write(node.address + "\n");
+                System.out.println(node.name + "\n" + node.address);
+            }
+            System.out.println();
+            out.flush();
+        } else {
+            out.write("NODES 0\n");
+            out.flush();
+            System.out.println("Sent: NODES 0 \n");
+        }
+    }
+
+    private List<NodeInfo> doNearest(String hex){
         int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
 
         int maxNodes = 3;
@@ -367,13 +368,7 @@ public class FullNode implements FullNodeInterface {
         return result;
     }
 
-    private void handleNotifyRequest(String nodeName, String nodeAddress) throws Exception {
-        byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
 
-        int distance = HashID.calculateDistance(selfHashID, nodeByte);
-
-        updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
-    }
 
 
     public static void main(String[] args) {
