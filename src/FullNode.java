@@ -26,7 +26,7 @@ public class FullNode implements FullNodeInterface {
 
     boolean started = false;
 
-    private String nodeName  = "Merin.Muhamamd@city.ac.uk:YourNodeName";
+    private String nodeName  = "Merin.Muhamamd@city.ac.uk:TheNode";
     private String nodeAddress;
     private byte[] selfHashID;
 
@@ -83,23 +83,17 @@ public class FullNode implements FullNodeInterface {
 	// Return false otherwise
         this.nodeAddress = ipAddress + ":" + portNumber;
         System.out.println(nodeAddress);
-        System.out.println(0);
         try {
-            System.out.println(1);
             this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
-            System.out.println(2);
         } catch (Exception e) {
             e.printStackTrace();
-            throw new RuntimeException(e);
         }
+
         NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
         updateNetworkMap(selfNode);
-        System.out.println(3);
         try {
-            System.out.println(4);
             InetAddress addr = InetAddress.getByName(ipAddress);
             serverSocket = new ServerSocket(portNumber, 50, addr);
-            System.out.println(5);
             return true;
         } catch (IOException e) {
             e.printStackTrace();
