@@ -102,19 +102,34 @@ public class FullNode implements FullNodeInterface {
             return false;
         }
     }
-    
+
     public void handleIncomingConnections(String startingNodeName, String startingNodeAddress) {
 	// Implement this!
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                handleClient(clientSocket);
+                Thread thread = new Thread(() -> handleClient(clientSocket));
+                thread.start();
+//                handleClient(clientSocket);
             }
         } catch (IOException e) {
             e.printStackTrace();
             System.err.println("Error accepting connection");
             System.err.println(e.getMessage());
         }
+    }
+
+    private void handleIncomingConnections(Socket clientSocket) {
+        try {
+            BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+            OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream()));
+
+
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
     }
 
     private void handleClient(Socket clientSocket) {
