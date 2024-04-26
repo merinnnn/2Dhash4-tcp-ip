@@ -108,7 +108,7 @@ public class FullNode implements FullNodeInterface {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                Thread thread = new Thread(() -> handleIncomingConnections(clientSocket));
+                Thread thread = new Thread(() -> handleConnections(clientSocket));
                 thread.start();
 //                handleClient(clientSocket);
             }
@@ -119,7 +119,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private void handleIncomingConnections(Socket clientSocket) {
+    private void handleConnections(Socket clientSocket) {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
              OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
@@ -182,14 +182,6 @@ public class FullNode implements FullNodeInterface {
             System.err.println("Error handling client: ");
             e.printStackTrace();
         }
-//        finally {
-//            try {
-//                clientSocket.close();
-//            } catch (IOException e) {
-//                e.printStackTrace();
-//                System.err.println("Error closing client socket: " + e.getMessage());
-//            }
-//        }
     }
 
     private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
