@@ -122,7 +122,7 @@ public class FullNode implements FullNodeInterface {
     private void handleIncomingConnections(Socket clientSocket) {
         try {
             BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-            OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream()));
+            OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream());
 
 
 
