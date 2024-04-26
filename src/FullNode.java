@@ -23,10 +23,9 @@ interface FullNodeInterface {
 
 public class FullNode implements FullNodeInterface {
 
-
     boolean started = false;
 
-    private String nodeName  = "Merin.Muhamamd@city.ac.uk:TheNode";
+    private final String nodeName  = "Merin.Muhamamd@city.ac.uk:TheNode";
     private String nodeAddress;
     private byte[] selfHashID;
 
@@ -34,18 +33,6 @@ public class FullNode implements FullNodeInterface {
     private final Map<String, String> store = new Hashtable<>();
     private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();
 
-//    public void setupCurrentNode(String nodeName, String nodeAddress) {
-//        this.nodeName = nodeName;
-////        this.nodeAddress = nodeAddress;
-//        try {
-//            this.selfHashID = HashID.computeHashID(this.nodeName + "\n");
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//            throw new RuntimeException(e);
-//        }
-//        NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
-//        updateNetworkMap(selfNode);
-//    }
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
@@ -62,10 +49,6 @@ public class FullNode implements FullNodeInterface {
     }
 
     private void addToNetworkMap(int distance, NodeInfo node){
-//        if (!networkMap.containsKey(distance)){
-//            networkMap.put(distance, new ArrayList<>());
-//        }
-//        networkMap.get(distance).add(node);
         networkMap.computeIfAbsent(distance, k -> new ArrayList<>()).add(node);
     }
 
@@ -149,36 +132,40 @@ public class FullNode implements FullNodeInterface {
 //            String inputLine;
 //            while ((inputLine = in.readLine()) != null) {
 
-                if (inputLine.startsWith("START") && !started) {
-                    handleStartRequest(in, out, inputLine);
-                    started = true;
+            if (inputLine.startsWith("START") && !started) {
+                handleStartRequest(in, out, inputLine);
+                started = true;
 //                    continue;
+            }
+
+            if (started) {
+                if (inputLine.startsWith("END")) {
+//                    System.out.println("Received end command: " + inputLine.substring(4));
+//                    in.close();
+//                    out.close();
+//                    if (serverSocket != null) serverSocket.close();
+//                    started = false;
+//                       break;
+                    handleEndRequest(in, out, inputLine);
                 }
 
-                if (started) {
-                    if (inputLine.startsWith("END")) {
-                        System.out.println("Received end command: " + inputLine.substring(4));
-                        in.close();
-                        out.close();
-                        if (serverSocket != null) serverSocket.close();
-                        started = false;
-//                        break;
-                    }
-
-                    if (inputLine.startsWith("ECHO?")) {
-                        handleEchoRequest(in, out, inputLine);
-                    } else if (inputLine.startsWith("PUT?")) {
-                        handlePutRequest(in, out, inputLine);
-                    } else if (inputLine.startsWith("GET?")) {
-                        handleGetRequest(in, out, inputLine);
-                    } else if (inputLine.startsWith("NEAREST?")) {
-                        handleNearestRequest(in, out, inputLine);
-                    } else if (inputLine.startsWith("NOTIFY?")) {
-                        handleNotifyRequest(in, out, inputLine);
-                    }
+                if (inputLine.startsWith("ECHO?")) {
+                    handleEchoRequest(in, out, inputLine);
+                } else if (inputLine.startsWith("PUT?")) {
+                    handlePutRequest(in, out, inputLine);
+                } else if (inputLine.startsWith("GET?")) {
+                    handleGetRequest(in, out, inputLine);
+                } else if (inputLine.startsWith("NEAREST?")) {
+                    handleNearestRequest(in, out, inputLine);
+                } else if (inputLine.startsWith("NOTIFY?")) {
+                    handleNotifyRequest(in, out, inputLine);
+                } else {
+                    sendEnd(in, out, "Unrecognized command: " + inputLine);
                 }
-                out.flush();
-//            }
+            } else {
+                sendEnd(in, out, "Start not received");
+            }
+            out.flush();
         } catch (Exception e) {
             System.err.println("Error handling client: ");
             e.printStackTrace();
@@ -192,10 +179,29 @@ public class FullNode implements FullNodeInterface {
         System.out.println("Sent: START 1 FullNodeAcknowledged\n");
         started = true;
     }
+
+    private void handleEndRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
+        System.out.println("Received: " + inputLine);
+        if (in != null) in.close();
+        if (out != null) out.close();
+        if (serverSocket != null) serverSocket.close();
+        started = false;
+    }
+
+    private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) throws IOException {
+        out.write("END " + reason + "\n");
+        out.flush();
+        System.out.println("Sent: END " + reason);
+        if (in != null) in.close();
+        if (out != null) out.close();
+        if (serverSocket != null) serverSocket.close();
+    }
+
     private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
         System.out.println("Received: " + inputLine);
         out.write("OHCE\n");
         out.flush();
+        sendEnd(in, out, "Command terminated");
     }
 
     private void handlePutRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
@@ -253,10 +259,13 @@ public class FullNode implements FullNodeInterface {
             }
 
         } else {
-            out.write("FAILED\n");
-            out.flush();
-            System.out.println("Sent: FAILED\n");
+            sendEnd(in, out, "Unrecognized command: " + inputLine);
+//        else {
+//            out.write("FAILED\n");
+//            out.flush();
+//            System.out.println("Sent: FAILED\n");
         }
+        sendEnd(in, out, "Command terminated");
     }
 
     private void handleGetRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
@@ -287,7 +296,10 @@ public class FullNode implements FullNodeInterface {
                 System.out.println();
                 out.flush();
             }
+        } else {
+            sendEnd(in, out, "Unrecognized command: " + inputLine);
         }
+        sendEnd(in, out, "Command terminated");
     }
 
     private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
@@ -303,6 +315,7 @@ public class FullNode implements FullNodeInterface {
         out.write("NOTIFIED\n");
         out.flush();
         System.out.println("Sent: NOTIFIED\n");
+        sendEnd(in, out, "Command terminated");
 
         System.out.println("Updated Network Map:");
         for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
@@ -320,43 +333,27 @@ public class FullNode implements FullNodeInterface {
         String[] headerParts = inputLine.split(" ");
         if (headerParts.length == 2){
             String hex = headerParts[1];
-//            int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
-//
-//            int maxNodes = 3;
-//            List<Map.Entry<Integer, Integer>> diffs = new ArrayList<>();
-//            for (Integer key : networkMap.keySet()){
-//                int diff = Math.abs(key - distance);
-//                diffs.add(new AbstractMap.SimpleEntry<>(diff, key));
-//            }
-//
-//            diffs.sort(Map.Entry.comparingByKey());
-//
-//            List<NodeInfo> nodes = new ArrayList<>();
-//
-//            for (Map.Entry<Integer, Integer> diffEntry : diffs){
-//                if (nodes.size() >= maxNodes) break;
-//                List<NodeInfo> values = networkMap.get(diffEntry.getValue());
-//                for (NodeInfo value : values){
-//                    nodes.add(value);
-//                    if (nodes.size() == maxNodes) break;
-//                }
-//            }
 
             List<NodeInfo> nodes = doNearest(hex);
 
             out.write("NODES " + nodes.size() + "\n");
             System.out.println("Sent: NODES " + nodes.size());
-            for (NodeInfo node : nodes){
-                out.write(node.name + "\n");
-                out.write(node.address + "\n");
-                System.out.println(node.name + "\n" + node.address);
+            if (nodes.size() > 0) {
+                for (NodeInfo node : nodes) {
+                    out.write(node.name + "\n");
+                    out.write(node.address + "\n");
+                    System.out.println(node.name + "\n" + node.address);
+                }
+                System.out.println();
             }
-            System.out.println();
             out.flush();
+            sendEnd(in, out, "Command terminated");
         } else {
-            out.write("NODES 0\n");
-            out.flush();
-            System.out.println("Sent: NODES 0 \n");
+            sendEnd(in, out, "Unrecognized command: " + inputLine);
+//        else {
+//            out.write("NODES 0\n");
+//            out.flush();
+//            System.out.println("Sent: NODES 0 \n");
         }
     }
 
@@ -391,7 +388,6 @@ public class FullNode implements FullNodeInterface {
 
     public static void main(String[] args) {
         FullNode node = new FullNode();
-//        node.setupCurrentNode("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
 
         if (node.listen("localhost", 2244)) {
             System.out.println("Full Node listening on localhost:2244");
