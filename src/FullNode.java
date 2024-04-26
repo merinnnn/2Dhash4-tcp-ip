@@ -108,7 +108,7 @@ public class FullNode implements FullNodeInterface {
         try {
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                Thread thread = new Thread(() -> handleClient(clientSocket));
+                Thread thread = new Thread(() -> handleIncomingConnections(clientSocket));
                 thread.start();
 //                handleClient(clientSocket);
             }
@@ -120,29 +120,38 @@ public class FullNode implements FullNodeInterface {
     }
 
     private void handleIncomingConnections(Socket clientSocket) {
-        try {
-            BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-            OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream());
-
-
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-    }
-
-    private void handleClient(Socket clientSocket) {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
              OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
             String inputLine;
             while ((inputLine = in.readLine()) != null) {
+                handleClient(in, out, inputLine);
+            }
+
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                clientSocket.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+                System.err.println("Error closing client socket: " + e.getMessage());
+            }
+        }
+
+    }
+
+    private void handleClient(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+
+//            String inputLine;
+//            while ((inputLine = in.readLine()) != null) {
 
                 if (inputLine.startsWith("START") && !started) {
                     handleStartRequest(in, out, inputLine);
                     started = true;
-                    continue;
+//                    continue;
                 }
 
                 if (started) {
@@ -152,7 +161,7 @@ public class FullNode implements FullNodeInterface {
                         out.close();
                         if (serverSocket != null) serverSocket.close();
                         started = false;
-                        break;
+//                        break;
                     }
 
                     if (inputLine.startsWith("ECHO?")) {
@@ -168,18 +177,19 @@ public class FullNode implements FullNodeInterface {
                     }
                 }
                 out.flush();
-            }
+//            }
         } catch (Exception e) {
             System.err.println("Error handling client: ");
             e.printStackTrace();
-        } finally {
-            try {
-                clientSocket.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-                System.err.println("Error closing client socket: " + e.getMessage());
-            }
         }
+//        finally {
+//            try {
+//                clientSocket.close();
+//            } catch (IOException e) {
+//                e.printStackTrace();
+//                System.err.println("Error closing client socket: " + e.getMessage());
+//            }
+//        }
     }
 
     private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
