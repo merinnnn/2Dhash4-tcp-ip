@@ -174,7 +174,9 @@ public class FullNode implements FullNodeInterface {
                 sendEnd(in, out, "Start not received");
             }
             out.flush();
-        } catch (Exception e) {
+        } catch (IOException e){
+            //
+        }catch (Exception e) {
             System.err.println("Error handling client: " + e.getMessage());
             e.printStackTrace();
         }
@@ -332,7 +334,9 @@ public class FullNode implements FullNodeInterface {
                 sendEnd(in, out, "Unrecognized command: " + inputLine);
             }
             sendEnd(in, out, "Command terminated");
-        } catch (Exception e) {
+        } catch (IOException e){
+            //
+        }catch (Exception e) {
             System.err.println("Get Error: " + e.getMessage());
         }
     }
