@@ -24,6 +24,7 @@ interface FullNodeInterface {
 public class FullNode implements FullNodeInterface {
 
     boolean started = false;
+    boolean receivedEnd = false;
 
     private final String nodeName  = "Merin.Muhamamd@city.ac.uk:TheNode";
     private String nodeAddress;
@@ -78,6 +79,7 @@ public class FullNode implements FullNodeInterface {
         try {
             InetAddress addr = InetAddress.getByName(ipAddress);
             serverSocket = new ServerSocket(portNumber, 50, addr);
+            System.out.println("Node listening on port " + portNumber);
             return true;
         } catch (IOException e) {
             e.printStackTrace();
@@ -92,6 +94,10 @@ public class FullNode implements FullNodeInterface {
         while (true) {
 
             try {
+                if (receivedEnd){
+                    receivedEnd = false;
+                    break;
+                }
                 clientSocket = serverSocket.accept();
                 Thread thread = new Thread(() -> handleConnections(clientSocket));
                 thread.start();
@@ -188,12 +194,14 @@ public class FullNode implements FullNodeInterface {
         if (out != null) out.close();
         if (serverSocket != null) serverSocket.close();
         started = false;
+        receivedEnd = true;
     }
 
     private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) throws IOException {
         out.write("END " + reason + "\n");
         out.flush();
         started = false;
+        receivedEnd = true;
         System.out.println("Sent: END " + reason);
         if (in != null) in.close();
         if (out != null) out.close();
