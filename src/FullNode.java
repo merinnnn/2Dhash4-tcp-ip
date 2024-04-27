@@ -35,6 +35,9 @@ public class FullNode implements FullNodeInterface {
     private final Map<String, String> store = new Hashtable<>();
     private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();
 
+    BufferedReader in;
+    OutputStreamWriter out;
+
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
@@ -80,6 +83,15 @@ public class FullNode implements FullNodeInterface {
             InetAddress addr = InetAddress.getByName(ipAddress);
             serverSocket = new ServerSocket(portNumber, 50, addr);
             System.out.println("Node listening on port " + portNumber);
+
+//            try {
+//                clientSocket = serverSocket.accept();
+//                in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+//                out = new OutputStreamWriter(clientSocket.getOutputStream());
+//            } catch (IOException e) {
+//                e.printStackTrace();
+//            }
+
             return true;
         } catch (IOException e) {
             e.printStackTrace();
@@ -94,22 +106,38 @@ public class FullNode implements FullNodeInterface {
         while (true) {
 
             try {
-                if (receivedEnd){
-                    receivedEnd = false;
-                    break;
+                if (clientSocket.isClosed()) {
+                    clientSocket = serverSocket.accept();
+                    in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+                    out = new OutputStreamWriter(clientSocket.getOutputStream());
                 }
-                clientSocket = serverSocket.accept();
-                Thread thread = new Thread(() -> handleConnections(clientSocket));
-                thread.start();
-//                handleClient(clientSocket);
+
+                if (in.ready()) {
+                    handleClient(in, out);
+                }
 
             } catch (IOException e) {
                 e.printStackTrace();
-                System.err.println("Error accepting connection");
-                System.err.println(e.getMessage());
             }
+
+//            try {
+//                if (receivedEnd){
+//                    receivedEnd = false;
+//                    break;
+//                }
+//                clientSocket = serverSocket.accept();
+//                Thread thread = new Thread(() -> handleConnections(clientSocket));
+//                thread.start();
+////                handleClient(clientSocket);
+//
+//            } catch (IOException e) {
+//                e.printStackTrace();
+//                System.err.println("Error accepting connection");
+//                System.err.println(e.getMessage());
+//            }
         }
     }
+
     private void handleConnections(Socket clientSocket) {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
              OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
@@ -117,7 +145,7 @@ public class FullNode implements FullNodeInterface {
             String inputLine;
 
             while ((inputLine = in.readLine()) != null ) {
-                handleClient(in, out, inputLine);
+//                handleClient(in, out, inputLine);
             }
 
 
@@ -134,47 +162,48 @@ public class FullNode implements FullNodeInterface {
 
     }
 
-    private void handleClient(BufferedReader in, OutputStreamWriter out, String inputLine) {
+    private void handleClient(BufferedReader in, OutputStreamWriter out) {
         try {
 
-//            String inputLine;
-//            while ((inputLine = in.readLine()) != null) {
+            String inputLine;
+            while ((inputLine = in.readLine()) != null) {
 
-            if (inputLine.startsWith("START") && !started) {
-                handleStartRequest(in, out, inputLine);
-                started = true;
-                return;
+                if (inputLine.startsWith("START") && !started) {
+                    handleStartRequest(in, out, inputLine);
+                    started = true;
+                    return;
 //                    continue;
-            }
+                }
 
-            if (started) {
-                if (inputLine.startsWith("END")) {
+                if (started) {
+                    if (inputLine.startsWith("END")) {
 //                    System.out.println("Received end command: " + inputLine.substring(4));
 //                    in.close();
 //                    out.close();
 //                    if (serverSocket != null) serverSocket.close();
 //                    started = false;
 //                       break;
-                    handleEndRequest(in, out, inputLine);
-                }
+                        handleEndRequest(in, out, inputLine);
+                    }
 
-                if (inputLine.startsWith("ECHO?")) {
-                    handleEchoRequest(in, out, inputLine);
-                } else if (inputLine.startsWith("PUT?")) {
-                    handlePutRequest(in, out, inputLine);
-                } else if (inputLine.startsWith("GET?")) {
-                    handleGetRequest(in, out, inputLine);
-                } else if (inputLine.startsWith("NEAREST?")) {
-                    handleNearestRequest(in, out, inputLine);
-                } else if (inputLine.startsWith("NOTIFY?")) {
-                    handleNotifyRequest(in, out, inputLine);
+                    if (inputLine.startsWith("ECHO?")) {
+                        handleEchoRequest(in, out, inputLine);
+                    } else if (inputLine.startsWith("PUT?")) {
+                        handlePutRequest(in, out, inputLine);
+                    } else if (inputLine.startsWith("GET?")) {
+                        handleGetRequest(in, out, inputLine);
+                    } else if (inputLine.startsWith("NEAREST?")) {
+                        handleNearestRequest(in, out, inputLine);
+                    } else if (inputLine.startsWith("NOTIFY?")) {
+                        handleNotifyRequest(in, out, inputLine);
+                    } else {
+                        sendEnd(in, out, "Unrecognized command: " + inputLine);
+                    }
                 } else {
-                    sendEnd(in, out, "Unrecognized command: " + inputLine);
+                    sendEnd(in, out, "Start not received");
                 }
-            } else {
-                sendEnd(in, out, "Start not received");
+                out.flush();
             }
-            out.flush();
         } catch (IOException e){
             //
         }catch (Exception e) {
@@ -393,7 +422,7 @@ public class FullNode implements FullNodeInterface {
                     System.out.println();
                 }
                 out.flush();
-                sendEnd(in, out, "Command terminated");
+//                sendEnd(in, out, "Command terminated");
             }
 //            else {
 //                sendEnd(in, out, "Unrecognized command: " + inputLine);
