@@ -115,7 +115,7 @@ public class FullNode implements FullNodeInterface {
              OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
             String inputLine;
-            while ((inputLine = in.readLine()) != null && !receivedEnd) {
+            while ((inputLine = in.readLine()) != null) {
                 handleClient(in, out, inputLine);
             }
 
