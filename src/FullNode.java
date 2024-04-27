@@ -180,191 +180,223 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
-        System.out.println("Received: " + inputLine);
-        out.write("START 1 FullNodeAcknowledged\n");
-        out.flush();
-        System.out.println("Sent: START 1 FullNodeAcknowledged\n");
-        started = true;
+    private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            out.write("START 1 FullNodeAcknowledged\n");
+            out.flush();
+            System.out.println("Sent: START 1 FullNodeAcknowledged\n");
+            started = true;
+        } catch (IOException e) {
+            System.err.println("Start Error: " + e.getMessage());
+        }
     }
 
-    private void handleEndRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
-        System.out.println("Received: " + inputLine);
-        if (in != null) in.close();
-        if (out != null) out.close();
-        if (clientSocket != null) clientSocket.close();
-        started = false;
-        receivedEnd = true;
+    private void handleEndRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            if (in != null) in.close();
+            if (out != null) out.close();
+            if (clientSocket != null) clientSocket.close();
+            started = false;
+            receivedEnd = true;
+        } catch (IOException e) {
+            System.err.println("End Error: " + e.getMessage());
+        }
     }
 
-    private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) throws IOException {
-        out.write("END " + reason + "\n");
-        out.flush();
-        started = false;
-        receivedEnd = true;
-        System.out.println("Sent: END " + reason);
-        if (in != null) in.close();
-        if (out != null) out.close();
-        if (clientSocket != null) clientSocket.close();
+    private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) {
+        try {
+            out.write("END " + reason + "\n");
+            out.flush();
+            started = false;
+            receivedEnd = true;
+            System.out.println("Sent: END " + reason);
+            if (in != null) in.close();
+            if (out != null) out.close();
+            if (clientSocket != null) clientSocket.close();
+        } catch (IOException e) {
+            System.err.println("End Error: " + e.getMessage());
+        }
     }
 
-    private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
-        System.out.println("Received: " + inputLine);
-        out.write("OHCE\n");
-        out.flush();
-        sendEnd(in, out, "Command terminated");
+    private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            out.write("OHCE\n");
+            out.flush();
+            sendEnd(in, out, "Command terminated");
+        } catch (IOException e) {
+            System.err.println("Echo Error: " + e.getMessage());
+        }
     }
 
-    private void handlePutRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
-        System.out.println("Received: " + inputLine);
-        String[] headerParts = inputLine.split(" ");
-        if (headerParts.length == 3) {
-            int keyNo = Integer.parseInt(headerParts[1]);
-            int valueNo = Integer.parseInt(headerParts[2]);
+    private void handlePutRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            String[] headerParts = inputLine.split(" ");
+            if (headerParts.length == 3) {
+                int keyNo = Integer.parseInt(headerParts[1]);
+                int valueNo = Integer.parseInt(headerParts[2]);
 
-            StringBuilder keyBuilder = new StringBuilder();
-            for (int i = 0; i < keyNo; i++) {
-                keyBuilder.append(in.readLine());
-                if (i < keyNo - 1) {
-                    keyBuilder.append("\n");
+                StringBuilder keyBuilder = new StringBuilder();
+                for (int i = 0; i < keyNo; i++) {
+                    keyBuilder.append(in.readLine());
+                    if (i < keyNo - 1) {
+                        keyBuilder.append("\n");
+                    }
                 }
-            }
-            String key = keyBuilder.toString();
-            System.out.println(key);
+                String key = keyBuilder.toString();
+                System.out.println(key);
 
-            StringBuilder valueBuilder = new StringBuilder();
-            for (int i = 0; i < valueNo; i++) {
-                valueBuilder.append(in.readLine());
-                if (i < valueNo - 1) {
-                    valueBuilder.append("\n");
+                StringBuilder valueBuilder = new StringBuilder();
+                for (int i = 0; i < valueNo; i++) {
+                    valueBuilder.append(in.readLine());
+                    if (i < valueNo - 1) {
+                        valueBuilder.append("\n");
+                    }
                 }
-            }
-            String value = valueBuilder.toString();
-            System.out.println(value);
+                String value = valueBuilder.toString();
+                System.out.println(value);
 
-            String keyHashIDHex = "";
-            try {
-                byte[] keyHashID = HashID.computeHashID(key + "\n");
-                keyHashIDHex = HashID.bytesToHex(keyHashID);
-            } catch (Exception e) {
-                e.printStackTrace();
-                System.err.println("Error computing hashID: " + e.getMessage());
-                out.write("FAILED\n");
-                out.flush();
-                System.out.println("Sent: FAILED\n");
-            }
+                String keyHashIDHex = "";
+                try {
+                    byte[] keyHashID = HashID.computeHashID(key + "\n");
+                    keyHashIDHex = HashID.bytesToHex(keyHashID);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    System.err.println("Error computing hashID: " + e.getMessage());
+                    out.write("FAILED\n");
+                    out.flush();
+                    System.out.println("Sent: FAILED\n");
+                }
 
-            System.out.println("Closest Nodes:");
-            for (NodeInfo node : doNearest(keyHashIDHex)) {
-                System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
-            }
-            if (doNearest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))){
-                store.put(keyHashIDHex, value);
-                out.write("SUCCESS\n");
-                out.flush();
-                System.out.println("Sent: SUCCESS\n");
+                System.out.println("Closest Nodes:");
+                for (NodeInfo node : doNearest(keyHashIDHex)) {
+                    System.out.println("Node Name: " + node.name + ", Node Address: " + node.address + ", Distance: " + node.distance);
+                }
+                if (doNearest(keyHashIDHex).contains(new NodeInfo(this.nodeName, this.nodeAddress, 0))) {
+                    store.put(keyHashIDHex, value);
+                    out.write("SUCCESS\n");
+                    out.flush();
+                    System.out.println("Sent: SUCCESS\n");
+                } else {
+                    out.write("FAILED\n");
+                    out.flush();
+                    System.out.println("Sent: FAILED\n");
+                }
+
             } else {
-                out.write("FAILED\n");
-                out.flush();
-                System.out.println("Sent: FAILED\n");
-            }
-
-        } else {
-            sendEnd(in, out, "Unrecognized command: " + inputLine);
+                sendEnd(in, out, "Unrecognized command: " + inputLine);
 //        else {
 //            out.write("FAILED\n");
 //            out.flush();
 //            System.out.println("Sent: FAILED\n");
-        }
-        sendEnd(in, out, "Command terminated");
-    }
-
-    private void handleGetRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
-        System.out.println("Received: " + inputLine);
-        String[] headerParts = inputLine.split(" ", 2);
-        if (headerParts.length == 2) {
-            int keyNo = Integer.parseInt(headerParts[1]);
-
-            StringBuilder keyBuilder = new StringBuilder();
-            for (int i = 0; i < keyNo; i++) {
-                keyBuilder.append(in.readLine());
-                if (i < keyNo - 1) {
-                    keyBuilder.append("\n");
-                }
             }
-            String key = keyBuilder.toString();
-            byte[] keyHashID = HashID.computeHashID(key + "\n");
-            String keyHashIDHex = HashID.bytesToHex(keyHashID);
-
-            if (store.containsKey(keyHashIDHex)){
-                String[] values = store.get(keyHashIDHex).split("\n");
-                out.write("VALUE " + values.length + "\n");
-                System.out.println("Sent: VALUE " + values.length);
-                for (String value : values){
-                    out.write(value + "\n");
-                    System.out.println(value);
-                }
-                System.out.println();
-                out.flush();
-            }
-        } else {
-            sendEnd(in, out, "Unrecognized command: " + inputLine);
-        }
-        sendEnd(in, out, "Command terminated");
-    }
-
-    private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
-        System.out.println("Received: " + inputLine);
-        String nodeName = in.readLine();
-        String nodeAddress = in.readLine();
-        System.out.println(nodeName + "\n" + nodeAddress);
-
-        byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
-        int distance = HashID.calculateDistance(selfHashID, nodeByte);
-        updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
-
-        out.write("NOTIFIED\n");
-        out.flush();
-        System.out.println("Sent: NOTIFIED\n");
-        sendEnd(in, out, "Command terminated");
-
-        System.out.println("Updated Network Map:");
-        for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
-            int ss = entry.getKey();
-            List<NodeInfo> values = entry.getValue();
-            for (NodeInfo v : values) {
-                System.out.println(ss + " => " + v.name);
-            }
-        }
-        System.out.println();
-    }
-
-    private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws Exception {
-        System.out.println("Received: " + inputLine);
-        String[] headerParts = inputLine.split(" ");
-        if (headerParts.length == 2){
-            String hex = headerParts[1];
-
-            List<NodeInfo> nodes = doNearest(hex);
-
-            out.write("NODES " + nodes.size() + "\n");
-            System.out.println("Sent: NODES " + nodes.size());
-            if (nodes.size() > 0) {
-                for (NodeInfo node : nodes) {
-                    out.write(node.name + "\n");
-                    out.write(node.address + "\n");
-                    System.out.println(node.name + "\n" + node.address);
-                }
-                System.out.println();
-            }
-            out.flush();
             sendEnd(in, out, "Command terminated");
-        } else {
-            sendEnd(in, out, "Unrecognized command: " + inputLine);
+        } catch (IOException e) {
+            System.err.println("Put Error: " + e.getMessage());
+        }
+    }
+
+    private void handleGetRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            String[] headerParts = inputLine.split(" ", 2);
+            if (headerParts.length == 2) {
+                int keyNo = Integer.parseInt(headerParts[1]);
+
+                StringBuilder keyBuilder = new StringBuilder();
+                for (int i = 0; i < keyNo; i++) {
+                    keyBuilder.append(in.readLine());
+                    if (i < keyNo - 1) {
+                        keyBuilder.append("\n");
+                    }
+                }
+                String key = keyBuilder.toString();
+                byte[] keyHashID = HashID.computeHashID(key + "\n");
+                String keyHashIDHex = HashID.bytesToHex(keyHashID);
+
+                if (store.containsKey(keyHashIDHex)) {
+                    String[] values = store.get(keyHashIDHex).split("\n");
+                    out.write("VALUE " + values.length + "\n");
+                    System.out.println("Sent: VALUE " + values.length);
+                    for (String value : values) {
+                        out.write(value + "\n");
+                        System.out.println(value);
+                    }
+                    System.out.println();
+                    out.flush();
+                }
+            } else {
+                sendEnd(in, out, "Unrecognized command: " + inputLine);
+            }
+            sendEnd(in, out, "Command terminated");
+        } catch (Exception e) {
+            System.err.println("Get Error: " + e.getMessage());
+        }
+    }
+
+    private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            String nodeName = in.readLine();
+            String nodeAddress = in.readLine();
+            System.out.println(nodeName + "\n" + nodeAddress);
+
+            byte[] nodeByte = HashID.computeHashID(nodeName + "\n");
+            int distance = HashID.calculateDistance(selfHashID, nodeByte);
+            updateNetworkMap(new NodeInfo(nodeName, nodeAddress, distance));
+
+            out.write("NOTIFIED\n");
+            out.flush();
+            System.out.println("Sent: NOTIFIED\n");
+            sendEnd(in, out, "Command terminated");
+
+            System.out.println("Updated Network Map:");
+            for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
+                int ss = entry.getKey();
+                List<NodeInfo> values = entry.getValue();
+                for (NodeInfo v : values) {
+                    System.out.println(ss + " => " + v.name);
+                }
+            }
+            System.out.println();
+        } catch (Exception e) {
+            System.err.println("Notify Error: " + e.getMessage());
+        }
+    }
+
+    private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
+        try {
+            System.out.println("Received: " + inputLine);
+            String[] headerParts = inputLine.split(" ");
+            if (headerParts.length == 2) {
+                String hex = headerParts[1];
+
+                List<NodeInfo> nodes = doNearest(hex);
+
+                out.write("NODES " + nodes.size() + "\n");
+                System.out.println("Sent: NODES " + nodes.size());
+                if (nodes.size() > 0) {
+                    for (NodeInfo node : nodes) {
+                        out.write(node.name + "\n");
+                        out.write(node.address + "\n");
+                        System.out.println(node.name + "\n" + node.address);
+                    }
+                    System.out.println();
+                }
+                out.flush();
+                sendEnd(in, out, "Command terminated");
+            } else {
+                sendEnd(in, out, "Unrecognized command: " + inputLine);
 //        else {
 //            out.write("NODES 0\n");
 //            out.flush();
 //            System.out.println("Sent: NODES 0 \n");
+            }
+        } catch (IOException e) {
+            System.err.println("Nearest Error: " + e.getMessage());
         }
     }
 
