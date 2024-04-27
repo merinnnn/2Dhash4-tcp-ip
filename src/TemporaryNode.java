@@ -73,8 +73,10 @@ public class TemporaryNode implements TemporaryNodeInterface {
             System.out.println("Sent: PUT? " + keyNo + " " + valueNo + "\n" + key + value);
 
             String response = in.readLine();
+            System.out.println(0);
 
             if (response.equals("SUCCESS")) {
+                System.out.println(1);
                 System.out.println("Received: SUCCESS");
                 return true;
             } else if (response.equals("FAILED")){
@@ -95,6 +97,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 }
 
                 this.end("Received failed from node");
+                System.out.println("Sent: END Received failed from node");
 
                 NodeInfo closest = closestNodes.get(0);
 
