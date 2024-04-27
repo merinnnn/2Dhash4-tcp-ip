@@ -175,7 +175,7 @@ public class FullNode implements FullNodeInterface {
             }
             out.flush();
         } catch (Exception e) {
-            System.err.println("Error handling client: ");
+            System.err.println("Error handling client: " + e.getMessage());
             e.printStackTrace();
         }
     }
