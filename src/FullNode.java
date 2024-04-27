@@ -192,7 +192,7 @@ public class FullNode implements FullNodeInterface {
         System.out.println("Received: " + inputLine);
         if (in != null) in.close();
         if (out != null) out.close();
-        if (serverSocket != null) serverSocket.close();
+        if (clientSocket != null) clientSocket.close();
         started = false;
         receivedEnd = true;
     }
