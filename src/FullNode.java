@@ -115,7 +115,7 @@ public class FullNode implements FullNodeInterface {
              OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
             String inputLine;
-            
+
             while ((inputLine = in.readLine()) != null ) {
                 handleClient(in, out, inputLine);
             }
@@ -228,7 +228,7 @@ public class FullNode implements FullNodeInterface {
             System.out.println("Received: " + inputLine);
             out.write("OHCE\n");
             out.flush();
-            sendEnd(in, out, "Command terminated");
+//            sendEnd(in, out, "Command terminated");
         } catch (IOException e) {
             System.err.println("Echo Error: " + e.getMessage());
         }
@@ -289,14 +289,15 @@ public class FullNode implements FullNodeInterface {
                     System.out.println("Sent: FAILED\n");
                 }
 
-            } else {
+            }
+            else {
                 sendEnd(in, out, "Unrecognized command: " + inputLine);
 //        else {
 //            out.write("FAILED\n");
 //            out.flush();
 //            System.out.println("Sent: FAILED\n");
             }
-            sendEnd(in, out, "Command terminated");
+//            sendEnd(in, out, "Command terminated");
         } catch (IOException e) {
             System.err.println("Put Error: " + e.getMessage());
         }
@@ -334,7 +335,7 @@ public class FullNode implements FullNodeInterface {
             } else {
                 sendEnd(in, out, "Unrecognized command: " + inputLine);
             }
-            sendEnd(in, out, "Command terminated");
+//            sendEnd(in, out, "Command terminated");
         } catch (IOException e){
             //
         }catch (Exception e) {
@@ -356,7 +357,7 @@ public class FullNode implements FullNodeInterface {
             out.write("NOTIFIED\n");
             out.flush();
             System.out.println("Sent: NOTIFIED\n");
-            sendEnd(in, out, "Command terminated");
+//            sendEnd(in, out, "Command terminated");
 
             System.out.println("Updated Network Map:");
             for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
@@ -393,12 +394,13 @@ public class FullNode implements FullNodeInterface {
                 }
                 out.flush();
                 sendEnd(in, out, "Command terminated");
-            } else {
-                sendEnd(in, out, "Unrecognized command: " + inputLine);
-//        else {
-//            out.write("NODES 0\n");
-//            out.flush();
-//            System.out.println("Sent: NODES 0 \n");
+            }
+//            else {
+//                sendEnd(in, out, "Unrecognized command: " + inputLine);
+        else {
+            out.write("NODES 0\n");
+            out.flush();
+            System.out.println("Sent: NODES 0 \n");
             }
         } catch (IOException e) {
             System.err.println("Nearest Error: " + e.getMessage());
