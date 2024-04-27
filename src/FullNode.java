@@ -136,6 +136,7 @@ public class FullNode implements FullNodeInterface {
             if (inputLine.startsWith("START") && !started) {
                 handleStartRequest(in, out, inputLine);
                 started = true;
+                return;
 //                    continue;
             }
 
