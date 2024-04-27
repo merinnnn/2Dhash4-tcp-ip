@@ -30,6 +30,7 @@ public class FullNode implements FullNodeInterface {
     private byte[] selfHashID;
 
     private ServerSocket serverSocket;
+    private Socket clientSocket;
     private final Map<String, String> store = new Hashtable<>();
     private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();
 
@@ -91,7 +92,7 @@ public class FullNode implements FullNodeInterface {
         while (true) {
 
             try {
-                Socket clientSocket = serverSocket.accept();
+                clientSocket = serverSocket.accept();
                 Thread thread = new Thread(() -> handleConnections(clientSocket));
                 thread.start();
 //                handleClient(clientSocket);
@@ -194,7 +195,7 @@ public class FullNode implements FullNodeInterface {
         System.out.println("Sent: END " + reason);
         if (in != null) in.close();
         if (out != null) out.close();
-        if (serverSocket != null) serverSocket.close();
+        if (clientSocket != null) clientSocket.close();
     }
 
     private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) throws IOException {
