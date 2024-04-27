@@ -192,6 +192,7 @@ public class FullNode implements FullNodeInterface {
     private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) throws IOException {
         out.write("END " + reason + "\n");
         out.flush();
+        started = false;
         System.out.println("Sent: END " + reason);
         if (in != null) in.close();
         if (out != null) out.close();
