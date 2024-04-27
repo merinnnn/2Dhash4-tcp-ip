@@ -84,13 +84,13 @@ public class FullNode implements FullNodeInterface {
             serverSocket = new ServerSocket(portNumber, 50, addr);
             System.out.println("Node listening on port " + portNumber);
 
-//            try {
-//                clientSocket = serverSocket.accept();
-//                in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-//                out = new OutputStreamWriter(clientSocket.getOutputStream());
-//            } catch (IOException e) {
-//                e.printStackTrace();
-//            }
+            try {
+                clientSocket = serverSocket.accept();
+                in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+                out = new OutputStreamWriter(clientSocket.getOutputStream());
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
 
             return true;
         } catch (IOException e) {
