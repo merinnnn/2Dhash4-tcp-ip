@@ -25,35 +25,39 @@ public class FullNode implements FullNodeInterface {
 
     boolean started = false;
 
-    private final String nodeName  = "Merin.Muhamamd@city.ac.uk:Merin-Node,v1.0";
-    private String nodeAddress;
-    private byte[] selfHashID;
+    private final String nodeName  = "Merin.Muhamamd@city.ac.uk:Merin-Node,v1.0"; //name of my fullNode
+    private String nodeAddress; //address of the fullNode
+    private byte[] selfHashID; //hashID of the fullNode
 
-    private ServerSocket serverSocket;
-    private Socket clientSocket;
-    private final Map<String, String> store = new Hashtable<>();
-    private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();
+    private ServerSocket serverSocket; //listening socket
+    private Socket clientSocket; //receiving socket
+    private final Map<String, String> store = new Hashtable<>(); //hash table that stores key-value pairs
+    private final Map<Integer, List<NodeInfo>> networkMap = new HashMap<>();    //network map that stores fullNodes
 
-    BufferedReader in;
-    OutputStreamWriter out;
+    private BufferedReader in; //reader
+    private OutputStreamWriter out; //writer
 
-    String connectedNodeName = null;
-    String connectedNodeAddress = null;
+    private String connectedNodeName = null; //node connected to
+    private String connectedNodeAddress = null; //node connected to
 
-    NodeInfo selfNode;
+    private NodeInfo selfNode; //self node
 
 
+    //update the network map
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
 
         List<NodeInfo> nodesAtDistance = networkMap.computeIfAbsent(dist, k -> new ArrayList<>());
 
+        //check if node is already in the map
         if (!nodesAtDistance.contains(newNode)) {
 
+            //add if less than 3 nodes at distance
             if (nodesAtDistance.size() < 3) {
                 nodesAtDistance.add(newNode);
                 checkHashTable();
             } else {
+                //remove node before adding
                 if (checkActive(nodesAtDistance)) {
                     nodesAtDistance.remove(0);
                 }
@@ -62,15 +66,19 @@ public class FullNode implements FullNodeInterface {
             }
 
         } else {
+            //re insert node if already present
             nodesAtDistance.remove(newNode);
             nodesAtDistance.add(newNode);
         }
 
     }
 
+
+    //check if connection to the node is still available
     private boolean checkActive(List<NodeInfo> nodesAtDistance) {
         for (NodeInfo nodeInfo : nodesAtDistance) {
             if (sendStart(nodeName, nodeInfo.address)) {
+                //if unable to communicate, remove the node
                 if (!sendEcho()) {
                     nodesAtDistance.remove(nodeInfo);
                     System.out.println("NODE NAME: " + nodeInfo.name + " ADDRESSED: " + nodeInfo.address);
@@ -78,6 +86,7 @@ public class FullNode implements FullNodeInterface {
                     return false;
                 }
             } else {
+                //if unable to contact, remove the node
                 nodesAtDistance.remove(nodeInfo);
                 sendEnd("Connection failed");
                 return false;
@@ -87,6 +96,7 @@ public class FullNode implements FullNodeInterface {
         return true;
     }
 
+    //check that current node is still one of the 3 closests everytime a node is added
     private void checkHashTable(){
         for (String key : store.keySet()) {
             String keyHashIDHex = "";
@@ -110,20 +120,8 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
-    private void addToNetworkMap(int distance, NodeInfo node){
-        networkMap.computeIfAbsent(distance, k -> new ArrayList<>()).add(node);
-    }
 
-    private void removeOldestFromNetworkMap(int distance){
-        if (networkMap.containsKey(distance)){
-            networkMap.get(distance).remove(0);
-            if (networkMap.get(distance).isEmpty()){
-                networkMap.remove(distance);
-            }
-        }
-    }
-
-
+    //connect to the node
     public boolean listen(String ipAddress, int portNumber) {
 	// Implement this!
 	// Return true if the node can accept incoming connections
@@ -160,94 +158,57 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+
+    //keep looking for new commands
     public void handleIncomingConnections(String startingNodeName, String startingNodeAddress) {
         // Implement this!
         while (true) {
 
             try {
-                if (clientSocket.isClosed()) {
+                if (clientSocket.isClosed()) {  //node is listening for new connections
                     clientSocket = serverSocket.accept();
                     in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
                     out = new OutputStreamWriter(clientSocket.getOutputStream());
                 }
 
-                if (in.ready()) {
+                if (in.ready()) {   //if ready to read
                     handleClient(in, out);
                 }
 
             } catch (IOException e) {
                 e.printStackTrace();
             }
-
-//            try {
-//                if (receivedEnd){
-//                    receivedEnd = false;
-//                    break;
-//                }
-//                clientSocket = serverSocket.accept();
-//                Thread thread = new Thread(() -> handleConnections(clientSocket));
-//                thread.start();
-////                handleClient(clientSocket);
-//
-//            } catch (IOException e) {
-//                e.printStackTrace();
-//                System.err.println("Error accepting connection");
-//                System.err.println(e.getMessage());
-//            }
         }
     }
 
-    private void handleConnections(Socket clientSocket) {
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-             OutputStreamWriter out = new OutputStreamWriter(clientSocket.getOutputStream())) {
 
-            String inputLine;
-
-            while ((inputLine = in.readLine()) != null ) {
-//                handleClient(in, out, inputLine);
-            }
-
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                clientSocket.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-                System.err.println("Error closing client socket: " + e.getMessage());
-            }
-        }
-
-    }
-
+    //handle all commands
     private void handleClient(BufferedReader in, OutputStreamWriter out) {
         try {
 
+            //if inputLine is not null
             String inputLine;
             while ((inputLine = in.readLine()) != null) {
 
+                //handle start command first
                 if (inputLine.startsWith("START") && !started) {
                     handleStartRequest(in, out, inputLine);
                     started = true;
                     return;
-//                    continue;
                 }
 
+                //only if start received first
                 if (started) {
+                    //end if receive start again
                     if (inputLine.startsWith("START")) {
                         sendEndToTemp(in, out, "Already received START");
                     }
+                    //handle end
                     if (inputLine.startsWith("END")) {
-//                    System.out.println("Received end command: " + inputLine.substring(4));
-//                    in.close();
-//                    out.close();
-//                    if (serverSocket != null) serverSocket.close();
-//                    started = false;
-//                       break;
                         handleEndRequest(in, out, inputLine);
                     }
 
+                    //handle all possible commands
                     if (inputLine.startsWith("ECHO?")) {
                         handleEchoRequest(in, out, inputLine);
                     } else if (inputLine.startsWith("PUT?")) {
@@ -259,9 +220,11 @@ public class FullNode implements FullNodeInterface {
                     } else if (inputLine.startsWith("NOTIFY?")) {
                         handleNotifyRequest(in, out, inputLine);
                     } else {
+                        //end if unrecognized command
                         sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
                     }
                 } else {
+                    //end if start not received
                     sendEndToTemp(in, out, "Start not received");
                 }
                 out.flush();
@@ -274,6 +237,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //receive and send START
     private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -286,6 +250,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //close socket, reader and writer if receive END
     private void handleEndRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -298,6 +263,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //close connection and send END to connected node
     private void sendEndToTemp(BufferedReader in, OutputStreamWriter out, String reason) {
         try {
             out.write("END " + reason + "\n");
@@ -312,17 +278,20 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //send OHCE if receive ECHO
     private void handleEchoRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
             out.write("OHCE\n");
             out.flush();
-//            sendEnd(in, out, "Command terminated");
         } catch (IOException e) {
             System.err.println("Echo Error: " + e.getMessage());
         }
     }
 
+    //store in hash table if one of the three nearest nodes
+    //of not one of the three nearest, return failed
+    //calculate distance to find the closests
     private void handlePutRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -381,17 +350,14 @@ public class FullNode implements FullNodeInterface {
             }
             else {
                 sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
-//        else {
-//            out.write("FAILED\n");
-//            out.flush();
-//            System.out.println("Sent: FAILED\n");
             }
-//            sendEnd(in, out, "Command terminated");
         } catch (IOException e) {
             System.err.println("Put Error: " + e.getMessage());
         }
     }
 
+    //receive key and return value if key present in hash table
+    //return NOPE if key not present
     private void handleGetRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -418,20 +384,22 @@ public class FullNode implements FullNodeInterface {
                         out.write(value + "\n");
                         System.out.println(value);
                     }
-                    System.out.println();
+                    out.flush();
+                } else {
+                    System.out.println("Sent: NOPE");
+                    out.write("NOPE\n");
                     out.flush();
                 }
+                System.out.println();
             } else {
                 sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
             }
-//            sendEnd(in, out, "Command terminated");
-        } catch (IOException e){
-            //
-        }catch (Exception e) {
+        } catch (Exception e) {
             System.err.println("Get Error: " + e.getMessage());
         }
     }
 
+    //add node to network map
     private void handleNotifyRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -446,7 +414,6 @@ public class FullNode implements FullNodeInterface {
             out.write("NOTIFIED\n");
             out.flush();
             System.out.println("Sent: NOTIFIED\n");
-//            sendEnd(in, out, "Command terminated");
 
             System.out.println("Updated Network Map:");
             for (Map.Entry<Integer, List<NodeInfo>> entry : networkMap.entrySet()) {
@@ -463,6 +430,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //return three closest nodes
     private void handleNearestRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
@@ -483,10 +451,7 @@ public class FullNode implements FullNodeInterface {
                     System.out.println();
                 }
                 out.flush();
-//                sendEnd(in, out, "Command terminated");
             }
-//            else {
-//                sendEnd(in, out, "Unrecognized command: " + inputLine);
         else {
             out.write("NODES 0\n");
             out.flush();
@@ -497,6 +462,7 @@ public class FullNode implements FullNodeInterface {
         }
     }
 
+    //find three closest nodes
     private List<NodeInfo> doNearest(String hex){
         int distance = HashID.calculateDistance(selfHashID, HashID.hexStringToByteArray(hex));
 
@@ -539,10 +505,8 @@ public class FullNode implements FullNodeInterface {
         return result;
     }
 
-//    private boolean sendStart (String nodeName, String nodeAddress) {
-//        return TNode.start(nodeName, nodeAddress);
-//    }
 
+    //send start request
     private boolean sendStart (String nodeName, String nodeAddress) {
         connectedNodeName = TNode.passiveMapping(nodeName, nodeAddress);
         connectedNodeAddress = nodeAddress;
@@ -550,6 +514,7 @@ public class FullNode implements FullNodeInterface {
 
         if (connectedNodeName == null) return false;
 
+        //update network map with the node connected to
         byte[] nodeByte = null;
         try {
             nodeByte = HashID.computeHashID(connectedNodeName + "\n");
@@ -559,46 +524,42 @@ public class FullNode implements FullNodeInterface {
         int distance = HashID.calculateDistance(selfHashID, nodeByte);
         updateNetworkMap(new NodeInfo(connectedNodeName, nodeAddress, distance));
 
+        //notify the other node
         sendNotify();
 
         return true;
     }
 
+    //store in a new full node
     private boolean sendStore (String key, String value) {
         return TNode.store(key, value);
     }
 
+    //get from a full node
     private String sendGet(String key) {
         return TNode.get(key);
     }
 
+    //notify a full node
     private boolean sendNotify() {
         return TNode.notify(nodeName, nodeAddress);
     }
 
+    //send nearest to a full node
     private Map<String, String> sendNearest (String hex) {
         return TNode.nearest(hex);
     }
 
+    //send echo to a full node
     private boolean sendEcho () {
         return TNode.echo();
     }
 
+    //end connection with a full node
     private void sendEnd (String reason) {
         connectedNodeName = null;
         connectedNodeAddress = null;
         TNode.end(reason);
     }
 
-
-
-
-    public static void main(String[] args) {
-        FullNode node = new FullNode();
-
-        if (node.listen("localhost", 2244)) {
-            System.out.println("Full Node listening on localhost:2244");
-            node.handleIncomingConnections("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244");
-        }
-    }
 }

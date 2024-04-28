@@ -12,6 +12,7 @@ import java.net.InetAddress;
 import java.net.Socket;
 import java.util.*;
 
+//static copy of temporary node to easily add to full node
 public class TNode{
 
     private static Socket socket;
@@ -44,7 +45,6 @@ public class TNode{
             visitedNodes.put(startingNodeName, startingNodeAddress);
             return response.startsWith("START");
         } catch (IOException e) {
-//            throw new RuntimeException(e);
             System.out.println(e.getMessage());
             return false;
         }
@@ -72,13 +72,11 @@ public class TNode{
             String response = in.readLine();
             System.out.println("Received: " + response + "\n");
             visitedNodes.put(startingNodeName, startingNodeAddress);
-//            return response.startsWith("START");
             if (response.startsWith("START")){
                 return connectedNodeName;
             }
             return null;
         } catch (IOException e) {
-//            throw new RuntimeException(e);
             System.out.println(e.getMessage());
             return null;
         }
@@ -209,8 +207,6 @@ public class TNode{
                     System.out.println(visitedNodes.get(node));
                 }
 
-//                if (closest.name.equals(connectedNodeName)) return null;
-
                 if (visitedNodes.containsKey(closest.name)){
                     System.out.println("All nodes visited");
                     return null;
@@ -227,7 +223,6 @@ public class TNode{
                     visitedNodes.put(connectedNodeName, connectedNodeAddress);
                     return get(key);
                 }
-//                visitedNodes = new HashMap<>();
                 visitedNodes.put(connectedNodeName, connectedNodeAddress);
                 return null;
             } else {
@@ -258,8 +253,6 @@ public class TNode{
     public static boolean notify(String nodeName, String nodeAddress){
         try {
             out.write("NOTIFY? \n" + nodeName+ "\n" + nodeAddress + "\n");
-//            out.write(name + "\n");
-//            out.write("127.0.0.1:2244");
             out.flush();
             System.out.println("Sent: NOTIFY?" + "\n" + nodeName + "\n" + nodeAddress);
 

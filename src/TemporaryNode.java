@@ -184,7 +184,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
                     System.out.println(visitedNodes.get(node));
                 }
 
-//                if (closest.name.equals(connectedNodeName)) return null;
 
                 if (visitedNodes.containsKey(closest.name)){
                     System.out.println("All nodes visited");
@@ -231,8 +230,6 @@ public class TemporaryNode implements TemporaryNodeInterface {
     public void sendNotify(String name){
         try {
             out.write("NOTIFY? \n" + name + "\n" + "127.0.0.1:2244\n");
-//            out.write(name + "\n");
-//            out.write("127.0.0.1:2244");
             out.flush();
             System.out.println("Sent: NOTIFY?" + "\n" + name + "\n" + "127.0.0.1:2244");
 
@@ -289,37 +286,5 @@ public class TemporaryNode implements TemporaryNodeInterface {
             throw new RuntimeException(e);
         }
 
-    }
-
-    public static void main(String[] args) {
-        TemporaryNode node = new TemporaryNode();
-        if (node.start("Merin.Muhamamd@city.ac.uk:YourNodeName", "127.0.0.1:2244")) {
-            System.out.println("Connected to the network.");
-            node.sendNotify("Abdu.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Mo.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Himi.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Taha.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Nazifa.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Aram.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Metin.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Rideone.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Amna.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Arzu.Muhamamd@city.ac.uk:YourNodeName");
-            node.sendNotify("Niriksha.Muhamamd@city.ac.uk:YourNodeName");
-
-            try {
-                node.nearest(Arrays.toString(HashID.hexStringToByteArray(Arrays.toString(HashID.computeHashID("jcjhbbsicdgsk\n")))));
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            node.store("Welcome\n","Hello\nWorld!\n");
-
-            node.get("Welcome");
-
-            node.end("Completed tasks");
-        } else {
-            System.out.println("Failed to connect to the network.");
-        }
     }
 }
