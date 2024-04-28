@@ -242,7 +242,7 @@ public class TNode{
 
     public static void end(String reason) {
         try {
-            if (out == null) {
+            if (out != null) {
                 out.write("END " + reason + "\n");
                 out.flush();
                 System.out.println("Sent: END " + reason);
