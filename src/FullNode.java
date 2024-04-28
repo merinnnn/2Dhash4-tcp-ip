@@ -40,6 +40,8 @@ public class FullNode implements FullNodeInterface {
     String connectedNodeName = null;
     String connectedNodeAddress = null;
 
+    NodeInfo selfNode;
+
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
@@ -50,11 +52,13 @@ public class FullNode implements FullNodeInterface {
 
             if (nodesAtDistance.size() < 3) {
                 nodesAtDistance.add(newNode);
+                checkHashTable();
             } else {
                 if (checkActive(nodesAtDistance)) {
                     nodesAtDistance.remove(0);
                 }
                 nodesAtDistance.add(newNode);
+                checkHashTable();
             }
 
         } else {
@@ -83,6 +87,29 @@ public class FullNode implements FullNodeInterface {
         return true;
     }
 
+    private void checkHashTable(){
+        for (String key : store.keySet()) {
+            String keyHashIDHex = "";
+            try {
+                byte[] keyHashID = HashID.computeHashID(key + "\n");
+                keyHashIDHex = HashID.bytesToHex(keyHashID);
+            } catch (Exception e) {
+                e.printStackTrace();
+                System.err.println("Error computing hashID: " + e.getMessage());
+            }
+
+            List<NodeInfo> closests = doNearest(keyHashIDHex);
+            if (!closests.contains(selfNode)){
+                NodeInfo closest = closests.get(0);
+                if (sendStart(nodeName, closest.address)){
+                    if (sendStore(key, store.get(key))){
+                        store.remove(key);
+                    }
+                }
+            }
+        }
+    }
+
     private void addToNetworkMap(int distance, NodeInfo node){
         networkMap.computeIfAbsent(distance, k -> new ArrayList<>()).add(node);
     }
@@ -109,7 +136,7 @@ public class FullNode implements FullNodeInterface {
             e.printStackTrace();
         }
 
-        NodeInfo selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
+        selfNode = new NodeInfo(this.nodeName, this.nodeAddress, 0);
         updateNetworkMap(selfNode);
         try {
             InetAddress addr = InetAddress.getByName(ipAddress);
