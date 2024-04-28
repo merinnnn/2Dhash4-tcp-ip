@@ -206,7 +206,7 @@ public class FullNode implements FullNodeInterface {
                 }
 
                 if (started) {
-                    if (inputLine.startsWith("END")) {
+                    if (inputLine.startsWith("START")) {
                         sendEndToTemp(in, out, "Already received START");
                     }
                     if (inputLine.startsWith("END")) {
