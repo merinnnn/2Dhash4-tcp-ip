@@ -265,7 +265,7 @@ public class FullNode implements FullNodeInterface {
             if (clientSocket != null) clientSocket.close();
             started = false;
         } catch (IOException e) {
-            System.err.println("End Error: " + e.getMessage());
+            System.err.println("End " + e.getMessage());
         }
     }
 
@@ -430,6 +430,7 @@ public class FullNode implements FullNodeInterface {
             System.out.println();
         } catch (Exception e) {
             System.err.println("Notify Error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
