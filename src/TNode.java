@@ -57,6 +57,9 @@ public class TNode{
         connectedNodeName = startingNodeName;
         connectedNodeAddress = startingNodeAddress;
         String[] addressSplit = startingNodeAddress.split(":");
+        if (addressSplit.length != 2){
+            return null;
+        }
         try {
             socket = new Socket(InetAddress.getByName(addressSplit[0]), Integer.parseInt(addressSplit[1]));
             out = new OutputStreamWriter(socket.getOutputStream());
