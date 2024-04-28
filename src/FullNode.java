@@ -69,6 +69,7 @@ public class FullNode implements FullNodeInterface {
             if (sendStart(nodeName, nodeInfo.address)) {
                 if (!sendEcho()) {
                     nodesAtDistance.remove(nodeInfo);
+                    System.out.println("NODE NAME: " + nodeInfo.name + " ADDRESSED: " + nodeInfo.address);
                     sendEnd("Removed " + nodeInfo.name + " from the network");
                     return false;
                 }
