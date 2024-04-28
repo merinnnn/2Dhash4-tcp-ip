@@ -24,9 +24,8 @@ interface FullNodeInterface {
 public class FullNode implements FullNodeInterface {
 
     boolean started = false;
-    boolean receivedEnd = false;
 
-    private final String nodeName  = "Merin.Muhamamd@city.ac.uk:TheNode";
+    private final String nodeName  = "Merin.Muhamamd@city.ac.uk:Merin-Node,v1.0";
     private String nodeAddress;
     private byte[] selfHashID;
 
@@ -38,19 +37,48 @@ public class FullNode implements FullNodeInterface {
     BufferedReader in;
     OutputStreamWriter out;
 
+    String connectedNodeName = null;
+    String connectedNodeAddress = null;
+
 
     private void updateNetworkMap(NodeInfo newNode) {
         int dist = newNode.distance;
 
         List<NodeInfo> nodesAtDistance = networkMap.computeIfAbsent(dist, k -> new ArrayList<>());
 
-        if (nodesAtDistance.size() < 3) {
-            nodesAtDistance.add(newNode);
+        if (!nodesAtDistance.contains(newNode)) {
+
+            if (nodesAtDistance.size() < 3) {
+                nodesAtDistance.add(newNode);
+            } else {
+                if (checkActive(nodesAtDistance)) {
+                    nodesAtDistance.remove(0);
+                }
+                nodesAtDistance.add(newNode);
+            }
+
         } else {
-            nodesAtDistance.remove(0);
+            nodesAtDistance.remove(newNode);
             nodesAtDistance.add(newNode);
         }
 
+    }
+
+    private boolean checkActive(List<NodeInfo> nodesAtDistance) {
+        for (NodeInfo nodeInfo : nodesAtDistance) {
+            if (sendStart(nodeName, nodeInfo.address)) {
+                if (!sendEcho()) {
+                    nodesAtDistance.remove(nodeInfo);
+                    sendEnd("Removed " + nodeInfo.name + " from the network");
+                    return false;
+                }
+            } else {
+                sendEnd("Connection failed");
+                continue;
+            }
+            sendEnd("Node is active");
+        }
+        return true;
     }
 
     private void addToNetworkMap(int distance, NodeInfo node){
@@ -65,6 +93,8 @@ public class FullNode implements FullNodeInterface {
             }
         }
     }
+
+
     public boolean listen(String ipAddress, int portNumber) {
 	// Implement this!
 	// Return true if the node can accept incoming connections
@@ -177,6 +207,9 @@ public class FullNode implements FullNodeInterface {
 
                 if (started) {
                     if (inputLine.startsWith("END")) {
+                        sendEndToTemp(in, out, "Already received START");
+                    }
+                    if (inputLine.startsWith("END")) {
 //                    System.out.println("Received end command: " + inputLine.substring(4));
 //                    in.close();
 //                    out.close();
@@ -197,10 +230,10 @@ public class FullNode implements FullNodeInterface {
                     } else if (inputLine.startsWith("NOTIFY?")) {
                         handleNotifyRequest(in, out, inputLine);
                     } else {
-                        sendEnd(in, out, "Unrecognized command: " + inputLine);
+                        sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
                     }
                 } else {
-                    sendEnd(in, out, "Start not received");
+                    sendEndToTemp(in, out, "Start not received");
                 }
                 out.flush();
             }
@@ -215,9 +248,9 @@ public class FullNode implements FullNodeInterface {
     private void handleStartRequest(BufferedReader in, OutputStreamWriter out, String inputLine) {
         try {
             System.out.println("Received: " + inputLine);
-            out.write("START 1 FullNodeAcknowledged\n");
+            out.write("START 1 " + nodeName + "\n");
             out.flush();
-            System.out.println("Sent: START 1 FullNodeAcknowledged\n");
+            System.out.println("START 1 " + nodeName + "\n");
             started = true;
         } catch (IOException e) {
             System.err.println("Start Error: " + e.getMessage());
@@ -231,18 +264,16 @@ public class FullNode implements FullNodeInterface {
             if (out != null) out.close();
             if (clientSocket != null) clientSocket.close();
             started = false;
-            receivedEnd = true;
         } catch (IOException e) {
             System.err.println("End Error: " + e.getMessage());
         }
     }
 
-    private void sendEnd(BufferedReader in, OutputStreamWriter out, String reason) {
+    private void sendEndToTemp(BufferedReader in, OutputStreamWriter out, String reason) {
         try {
             out.write("END " + reason + "\n");
             out.flush();
             started = false;
-            receivedEnd = true;
             System.out.println("Sent: END " + reason);
             if (in != null) in.close();
             if (out != null) out.close();
@@ -320,7 +351,7 @@ public class FullNode implements FullNodeInterface {
 
             }
             else {
-                sendEnd(in, out, "Unrecognized command: " + inputLine);
+                sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
 //        else {
 //            out.write("FAILED\n");
 //            out.flush();
@@ -362,7 +393,7 @@ public class FullNode implements FullNodeInterface {
                     out.flush();
                 }
             } else {
-                sendEnd(in, out, "Unrecognized command: " + inputLine);
+                sendEndToTemp(in, out, "Unrecognized command: " + inputLine);
             }
 //            sendEnd(in, out, "Command terminated");
         } catch (IOException e){
@@ -459,7 +490,74 @@ public class FullNode implements FullNodeInterface {
             }
         }
 
+//        for (int i = distance; i>=0 && result.size()<3; i--){
+//            List<NodeInfo> values = networkMap.get(i);
+//            if (values == null) continue;
+//            for (NodeInfo value : values){
+//                if (result.size() < maxNodes) {
+//                    result.add(value);
+//                } else if (result.size() == maxNodes) {
+//                    break;
+//                }
+//            }
+//        }
+
+        for (NodeInfo value : result){
+            updateNetworkMap(value);
+        }
+
         return result;
+    }
+
+//    private boolean sendStart (String nodeName, String nodeAddress) {
+//        return TNode.start(nodeName, nodeAddress);
+//    }
+
+    private boolean sendStart (String nodeName, String nodeAddress) {
+        connectedNodeName = TNode.passiveMapping(nodeName, nodeAddress);
+        connectedNodeAddress = nodeAddress;
+
+
+        if (connectedNodeName == null) return false;
+
+        byte[] nodeByte = null;
+        try {
+            nodeByte = HashID.computeHashID(connectedNodeName + "\n");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        int distance = HashID.calculateDistance(selfHashID, nodeByte);
+        updateNetworkMap(new NodeInfo(connectedNodeName, nodeAddress, distance));
+
+        sendNotify();
+
+        return true;
+    }
+
+    private boolean sendStore (String key, String value) {
+        return TNode.store(key, value);
+    }
+
+    private String sendGet(String key) {
+        return TNode.get(key);
+    }
+
+    private boolean sendNotify() {
+        return TNode.notify(nodeName, nodeAddress);
+    }
+
+    private Map<String, String> sendNearest (String hex) {
+        return TNode.nearest(hex);
+    }
+
+    private boolean sendEcho () {
+        return TNode.echo();
+    }
+
+    private void sendEnd (String reason) {
+        connectedNodeName = null;
+        connectedNodeAddress = null;
+        TNode.end(reason);
     }
 
 

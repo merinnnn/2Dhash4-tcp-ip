@@ -283,6 +283,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
                 System.out.println("Received: OHCE\n");
                 return true;
             }
+            System.out.println("Response: " + response);
             return false;
         } catch (IOException e) {
             throw new RuntimeException(e);
