@@ -73,8 +73,9 @@ public class FullNode implements FullNodeInterface {
                     return false;
                 }
             } else {
+                nodesAtDistance.remove(nodeInfo);
                 sendEnd("Connection failed");
-                continue;
+                return false;
             }
             sendEnd("Node is active");
         }

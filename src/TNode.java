@@ -242,9 +242,11 @@ public class TNode{
 
     public static void end(String reason) {
         try {
-            out.write("END " + reason + "\n");
-            out.flush();
-            System.out.println("Sent: END " + reason);
+            if (out == null) {
+                out.write("END " + reason + "\n");
+                out.flush();
+                System.out.println("Sent: END " + reason);
+            }
             if (in != null) in.close();
             if (out != null) out.close();
             if (socket != null) socket.close();
