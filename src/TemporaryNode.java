@@ -32,6 +32,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
    public String connectedNodeAddress;
 
 
+   //starts the connection with a server socket
     public boolean start(String startingNodeName, String startingNodeAddress) {
 	// Implement this!
 	// Return true if the 2D#4 network can be contacted
@@ -59,6 +60,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //send PUT to the full node
+    //if node is one of the 3 closest, store
+    //otherwise receive FAILED, send NEAREST and find a suitable node
     public boolean store(String key, String value) {
 	// Implement this!
 	// Return true if the store worked
@@ -118,6 +122,9 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //send GET request to full node
+    //if receive SUCCESS exit
+    //if not, do NEAREST to find the closest node
     public String get(String key) {
 	// Implement this!
 	// Return the string if the get worked
@@ -214,6 +221,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //end connection with the node
     public void end(String reason) {
         try {
             out.write("END " + reason + "\n");
@@ -227,6 +235,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //notify the full node
     public void sendNotify(String name){
         try {
             out.write("NOTIFY? \n" + name + "\n" + "127.0.0.1:2244\n");
@@ -241,6 +250,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //send nearest request to full  node
     public Map<String, String> nearest(String hex){
         try {
             Map<String, String> result = new HashMap<>();
@@ -269,6 +279,7 @@ public class TemporaryNode implements TemporaryNodeInterface {
         }
     }
 
+    //send echo to full node
     public boolean echo(){
         try {
             out.write("ECHO\n");
